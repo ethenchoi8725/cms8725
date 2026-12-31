@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.25</title>
+    <title>통합 자금 관리 ver.28</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15,7 +15,13 @@
     <script>
         try { if (localStorage.getItem('store_app_lock_mode_v1') !== 'lock') document.documentElement.classList.add('open-mode'); } catch (e) { document.documentElement.classList.add('open-mode'); }
     </script>
-    <style>html.open-mode #adminLoginOverlay { display: none !important; }</style>
+    <style>html.open-mode #adminLoginOverlay { display: none !important; }
+        #txTable th { overflow: hidden; }
+        #txTable .col-rz { position:absolute; right:0; top:15%; height:70%; width:7px; cursor:col-resize; touch-action:none; }
+        #txTable .col-rz::after { content:''; position:absolute; right:2px; top:0; bottom:0; width:2px; border-radius:2px; background:#c7d2fe; }
+        #txTable .col-rz:hover::after, #txTable .col-rz.active::after { background:#6366f1; }
+        #txTable.cols-locked .col-rz { display:none; }
+</style>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js -->
@@ -253,7 +259,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.25</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.28</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -541,20 +547,27 @@
                     </div>
                 </div>
 
-                <div id="txSummaryBar" class="px-5 py-2.5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
+                <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50">
+                    <div id="txSummaryBar" class="flex-1 min-w-0 px-5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
+                    <div class="flex items-center gap-1.5 pr-4 shrink-0">
+                        <button type="button" id="colLockBtn" onclick="toggleColLock()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap"></button>
+                        <button type="button" id="colResetBtn" onclick="resetColWidths()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap">열 너비 초기화</button>
+                    </div>
+                </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table id="txTable" class="w-full text-left border-collapse" style="table-layout:fixed">
+                        <colgroup id="txColgroup"><col data-k="chk"><col data-k="drag"><col data-k="seq"><col data-k="date"><col data-k="type"><col data-k="desc"><col data-k="acct"><col data-k="amount"><col data-k="bal"><col data-k="manage"></colgroup>
                         <thead>
                             <tr class="bg-slate-50/70 border-b border-slate-100 text-xs font-semibold text-slate-500">
                                 <th class="py-3 px-4 w-10 text-center"><input type="checkbox" id="selectAllTx" onchange="toggleSelectAllTransactions(this)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"></th>
                                 <th class="py-3 px-2 w-8 text-center" title="드래그하여 순서 변경"></th>
-                                <th class="py-3 px-2 w-12 text-center" title="전체 순번 (모든 장부 공통)">순번</th>
-                                <th onclick="handleSort('date')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>날짜</span><span id="sortIcon-date" class="text-slate-400">↕</span></div></th>
-                                <th onclick="handleSort('type')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>구분</span><span id="sortIcon-type" class="text-slate-400">↕</span></div></th>
+                                <th class="relative py-3 px-2 w-12 text-center" title="전체 순번 (모든 장부 공통)">순번<span class="col-rz" data-k="seq"></span></th>
+                                <th onclick="handleSort('date')" class="relative py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>날짜</span><span id="sortIcon-date" class="text-slate-400">↕</span></div><span class="col-rz" data-k="date"></span></th>
+                                <th onclick="handleSort('type')" class="relative py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>구분</span><span id="sortIcon-type" class="text-slate-400">↕</span></div><span class="col-rz" data-k="type"></span></th>
                                 <th onclick="handleSort('description')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>항목 / 적요</span><span id="sortIcon-description" class="text-slate-400">↕</span></div></th>
-                                <th onclick="handleSort('accountId')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>결제/입출금 계좌</span><span id="sortIcon-accountId" class="text-slate-400">↕</span></div></th>
-                                <th onclick="handleSort('amount')" class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center justify-end gap-1"><span>금액</span><span id="sortIcon-amount" class="text-slate-400">↕</span></div></th>
-                                <th class="py-3 px-4 text-right" title="해당 거래까지 반영한 이 계좌의 잔액 (전체 순번 순서 기준)">잔액</th>
+                                <th onclick="handleSort('accountId')" class="relative py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>결제/입출금 계좌</span><span id="sortIcon-accountId" class="text-slate-400">↕</span></div><span class="col-rz" data-k="acct"></span></th>
+                                <th onclick="handleSort('amount')" class="relative py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center justify-end gap-1"><span>금액</span><span id="sortIcon-amount" class="text-slate-400">↕</span></div><span class="col-rz" data-k="amount"></span></th>
+                                <th class="relative py-3 px-4 text-right" title="해당 거래까지 반영한 이 계좌의 잔액 (전체 순번 순서 기준)">잔액<span class="col-rz" data-k="bal"></span></th>
                                 <th class="py-3 px-4 text-center">관리</th>
                             </tr>
                         </thead>
@@ -628,7 +641,7 @@
 
     <!-- MODAL 1: Transaction Input / Edit Modal -->
     <div id="transactionModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden transform transition-all">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden transform transition-all">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
                 <h3 id="transactionModalTitle" class="font-bold text-slate-800 text-base flex items-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>신규 거래 입력</h3>
                 <button type="button" onclick="requestCloseTxModal()" class="text-slate-400 hover:text-slate-600 rounded-lg p-1" title="닫기 (신규 입력은 적요·금액이 모두 채워져 있으면 저장 후 닫힘)"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -637,7 +650,7 @@
                 <input type="hidden" id="editingTxId" value="">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">작성할 리스트 선택</label>
-                    <div id="modalTargetCategoryContainer" class="flex flex-row gap-2"></div>
+                    <div id="modalTargetCategoryContainer" class="grid gap-1.5"></div>
                 </div>
                 <div>
                     <div class="flex items-center justify-between mb-1">
@@ -655,17 +668,19 @@
                             <button type="button" onclick="deleteCurrentTxType()" class="text-[11px] px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium rounded transition-colors flex items-center gap-0.5"><i data-lucide="trash-2" class="w-3 h-3"></i> 항목삭제</button>
                         </div>
                     </div>
-                    <div id="txTypeContainer" class="border border-slate-200 rounded-xl p-2 bg-slate-50/50 max-h-48 overflow-y-auto space-y-1.5"></div>
+                    <div id="txTypeContainer" class="border border-slate-200 rounded-xl p-2 bg-slate-50/50 max-h-48 overflow-y-auto grid grid-cols-2 gap-1.5 content-start"></div>
                     <input type="hidden" id="txTypeSelect" required>
                 </div>
-                <div>
-                    <label for="txDate" class="block text-xs font-semibold text-slate-600 mb-1">거래 일자</label>
-                    <input type="date" id="txDate" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
                 <div id="accountSelectionContainer" class="space-y-3">
-                    <div id="normalAccountWrapper">
-                        <label for="txAccount" class="block text-xs font-semibold text-slate-600 mb-1">입출금 계좌</label>
-                        <select id="txAccount" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div id="txDateWrapper">
+                            <label for="txDate" class="block text-xs font-semibold text-slate-600 mb-1">거래 일자</label>
+                            <input type="date" id="txDate" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div id="normalAccountWrapper" class="min-w-0">
+                            <label for="txAccount" class="block text-xs font-semibold text-slate-600 mb-1">입출금 계좌</label>
+                            <select id="txAccount" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                        </div>
                     </div>
                     <div id="transferAccountWrapper" class="hidden grid grid-cols-2 gap-3">
                         <div>
@@ -843,28 +858,50 @@
     <div id="salesImportModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
-                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2"><i data-lucide="download-cloud" class="w-5 h-5 text-indigo-600"></i>매출장부에서 계좌 내역 가져오기</h3>
+                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2"><i data-lucide="download-cloud" class="w-5 h-5 text-indigo-600"></i>매출장부에서 가져오기</h3>
                 <button type="button" onclick="closeModal('salesImportModal')" class="text-slate-400 hover:text-slate-600 rounded-lg p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="p-6 space-y-3 overflow-y-auto">
-                <p class="text-xs text-slate-500 leading-relaxed">통합 매출장부의 <b>계좌 매출 · 계좌입금 · 계좌지출 · 계좌수금</b>을 불러옵니다. 카드·어플 결제는 정산 후 계좌입금에 적힌 것만 들어옵니다. 이미 가져온 건과, 직접 입력하신 것과 날짜·적요·금액이 같은 건은 체크가 빠져 있습니다.</p>
-                <div class="grid grid-cols-2 gap-3">
+                <p class="text-xs text-slate-500 leading-relaxed"><b>계좌 내역</b>(계좌 매출·계좌입금·계좌지출·계좌수금)과 <b>현금 내역</b>(현금 매출·관리사 인센 하루 합계, 현금 지출 건건이)을 따로 불러옵니다. 카드·어플 결제는 정산 후 계좌입금에 적힌 것만 들어옵니다. 이미 가져온 건과 직접 입력하신 것과 같은 건은 체크가 빠져 있습니다.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="sbModeAcct" onclick="sbSetMode('acct')" class="py-2 rounded-xl text-sm font-bold border">계좌 내역</button>
+                    <button type="button" id="sbModeCash" onclick="sbSetMode('cash')" class="py-2 rounded-xl text-sm font-bold border">현금 내역</button>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">매장</label><select id="sbStore" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"><option value="dodam">도담</option><option value="pampam">팜팜</option></select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTab" onchange="sbFillTypes()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">시작일</label><input type="date" id="sbStart" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">종료일</label><input type="date" id="sbEnd" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></div>
+                </div>
+                <div id="sbPanelAcct" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTab" onchange="sbFillTypes()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">매장 계좌</label><select id="sbAcct" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">수금 받는 계좌 <span class="font-normal text-slate-400">(이동일 때)</span></label><select id="sbToAcct" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌 매출 구분</label><select id="sbTypeSale" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌입금 구분</label><select id="sbTypeDep" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌지출 구분</label><select id="sbTypeExp" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌수금 구분</label><select id="sbTypeCol" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                 </div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌수금 구분</label><select id="sbTypeCol" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                 <div class="grid grid-cols-4 gap-2 text-xs">
                     <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseSale" checked> 계좌 매출</label>
                     <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseDep" checked> 계좌입금</label>
                     <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseExp" checked> 계좌지출</label>
                     <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseCol" checked> 계좌수금</label>
+                </div>
+                </div>
+                <div id="sbPanelCash" class="space-y-3 hidden">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTabC" onchange="sbFillTypesC()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">현금 계좌 <span class="font-normal text-slate-400">(현금함)</span></label><select id="sbAcctC" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">현금 매출 구분 <span class="font-normal text-slate-400">(하루 합계)</span></label><select id="sbTypeCS" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">관리사 인센 구분 <span class="font-normal text-slate-400">(하루 합계)</span></label><select id="sbTypeInc" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                </div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">현금 지출 구분 <span class="font-normal text-slate-400">(건건이 · 지출·대지급·일일알바)</span></label><select id="sbTypeCE" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseCS" checked> 현금 매출</label>
+                    <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseInc" checked> 관리사 인센</label>
+                    <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseCE" checked> 현금 지출</label>
+                </div>
                 </div>
                 <div class="flex items-center justify-between text-xs">
                     <label class="inline-flex items-center gap-1.5 font-medium text-slate-600"><input type="checkbox" id="sbAll" onchange="sbToggleAll(this.checked)"> 전체 선택</label>
@@ -1221,6 +1258,7 @@
             document.getElementById('summaryMonthSelect').value = String(new Date().getMonth() + 1).padStart(2, '0');
             initFilterYearOptions();
             renderTxTypeSelectOptions();
+            initColResize();
         }
 
         function initSummaryYearOptions() {
@@ -2310,13 +2348,15 @@
                 selectedCategoryKey = checkedRadio ? checkedRadio.value : currentTab;
             }
 
+            container.style.gridTemplateColumns = `repeat(${Math.max(tabs.length, 1)}, minmax(0, 1fr))`;
+            const tabFont = tabs.length <= 6 ? 12 : (tabs.length <= 8 ? 11 : 10);
             tabs.forEach((tab) => {
                 const isChecked = (tab.key === selectedCategoryKey) ? 'checked' : '';
                 const label = document.createElement('label');
-                label.className = "cursor-pointer flex-1";
+                label.className = "cursor-pointer min-w-0";
                 label.innerHTML = `
                     <input type="radio" name="txTargetCategory" value="${tab.key}" ${isChecked} onchange="onModalCategoryChange(this.value)" class="peer sr-only">
-                    <div class="p-2 border border-slate-200 rounded-xl text-center peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-medium text-xs transition-all flex items-center justify-center gap-1 truncate" title="${escapeHtml(tab.name)}">
+                    <div class="p-2 border border-slate-200 rounded-xl text-center peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-medium transition-all flex items-center justify-center whitespace-nowrap" style="font-size:${tabFont}px;padding-left:2px;padding-right:2px" title="${escapeHtml(tab.name)}">
                         ${escapeHtml(tab.name)}
                     </div>
                 `;
@@ -2345,7 +2385,7 @@
             container.innerHTML = '';
 
             if (filteredTypes.length === 0) {
-                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-2">해당 구분의 항목이 없습니다.</div>`;
+                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-2 col-span-2">해당 구분의 항목이 없습니다.</div>`;
                 hiddenInput.value = '';
                 checkTransferUI();
                 return;
@@ -2413,12 +2453,14 @@
 
             if (effect === 'TRANSFER') {
                 normalWrapper.classList.add('hidden');
+                document.getElementById('txDateWrapper').classList.add('col-span-2');
                 transferWrapper.classList.remove('hidden');
                 txAccountSelect.removeAttribute('required');
                 txFromAccountSelect.setAttribute('required', 'required');
                 txToAccountSelect.setAttribute('required', 'required');
             } else {
                 normalWrapper.classList.remove('hidden');
+                document.getElementById('txDateWrapper').classList.remove('col-span-2');
                 transferWrapper.classList.add('hidden');
                 txAccountSelect.setAttribute('required', 'required');
                 txFromAccountSelect.removeAttribute('required');
@@ -3169,12 +3211,13 @@
             showToast(`${good.length}건을 추가했습니다.`);
         }
 
-        // ===== 매출장부(도담·팜팜)의 계좌 내역 가져오기 (ver.25) =====
+        // ===== 매출장부(도담·팜팜)의 계좌 내역 가져오기 (ver.26) =====
         // 통합 매출장부는 별도 Firebase(dodam8725)에 저장되므로, 읽기 전용으로 연결해 월별 문서(컬렉션/m_YYYY-MM)만 읽어옵니다.
         const SALESBOOK_CFG = { apiKey: "AIzaSyDE2sKZRyVMFIWnnvxb2QU0_QoB_HFgoaY", authDomain: "dodam8725.firebaseapp.com", projectId: "dodam8725", storageBucket: "dodam8725.firebasestorage.app", messagingSenderId: "227758659443", appId: "1:227758659443:web:280107f08cf2cdb4cf9706" };
         const SB_LS = 'store_app_salesimport_v1';
-        const SB_KINDS = { sale: { label: '계좌 매출', tag: 'bg-emerald-100 text-emerald-700', out: false, use: 'sbUseSale', sel: 'sbTypeSale' }, dep: { label: '계좌입금', tag: 'bg-teal-100 text-teal-700', out: false, use: 'sbUseDep', sel: 'sbTypeDep' }, exp: { label: '계좌지출', tag: 'bg-rose-100 text-rose-700', out: true, use: 'sbUseExp', sel: 'sbTypeExp' }, col: { label: '계좌수금', tag: 'bg-sky-100 text-sky-700', out: true, use: 'sbUseCol', sel: 'sbTypeCol' } };
-        let sbDb = null, sbRows = [], sbCats = [], sbCatMap = {};
+        const SB_KINDS = {
+            cs: { mode: 'cash', label: '현금 매출', tag: 'bg-lime-100 text-lime-700', out: false, use: 'sbUseCS', sel: 'sbTypeCS' }, inc: { mode: 'cash', label: '관리사 인센', tag: 'bg-orange-100 text-orange-700', out: true, use: 'sbUseInc', sel: 'sbTypeInc' }, ce: { mode: 'cash', label: '현금지출', tag: 'bg-rose-100 text-rose-700', out: true, use: 'sbUseCE', sel: 'sbTypeCE' }, sale: { mode: 'acct', label: '계좌 매출', tag: 'bg-emerald-100 text-emerald-700', out: false, use: 'sbUseSale', sel: 'sbTypeSale' }, dep: { mode: 'acct', label: '계좌입금', tag: 'bg-teal-100 text-teal-700', out: false, use: 'sbUseDep', sel: 'sbTypeDep' }, exp: { mode: 'acct', label: '계좌지출', tag: 'bg-rose-100 text-rose-700', out: true, use: 'sbUseExp', sel: 'sbTypeExp' }, col: { mode: 'acct', label: '계좌수금', tag: 'bg-sky-100 text-sky-700', out: true, use: 'sbUseCol', sel: 'sbTypeCol' } };
+        let sbDb = null, sbRows = [], sbCats = [], sbCatMap = {}, sbMode = 'acct';
         function sbGetDb() { if (!sbDb) sbDb = getFirestore(initializeApp(SALESBOOK_CFG, 'salesbook')); return sbDb; }
         function sbPayCat(m) {
             m = m || '';
@@ -3194,6 +3237,114 @@
             else if (i.nomPay === '혼합') { const ac = Math.min(fee, Number(i.nomAcct) || 0); mix = [{ m: '현금', a: fee - ac }, { m: '계좌', a: ac }]; }
             return mix ? mix.filter(x => x.m === '계좌').reduce((t, x) => t + (Number(x.a) || 0), 0) : 0;
         }
+        // ---- 매출장부 계산 코드(매출장부 ver.67에서 그대로 옮김): 하루 현금 매출·인센·알바 합계 ----
+        function sbCalcDay(date, ST, M) {
+            const incenSettings = Object.assign({ nominationFee: 3000, nominationPay: 2000, dailyBase: 50000, albaPay: 60000, nomInSales: false }, ST.incenSettings || {});
+            const therapistAlba = (ST.therapistAlba && typeof ST.therapistAlba === 'object') ? ST.therapistAlba : {};
+            const therapistNation = (ST.therapistNation && typeof ST.therapistNation === 'object') ? ST.therapistNation : {};
+            const therapistOrder = Array.isArray(ST.therapistOrder) ? ST.therapistOrder : [];
+            const salesData = M.salesData, attendance = M.attendance, incenOv = M.incenOv;
+const normName = n => String(n || '').replace(/\d+$/, '').trim() || String(n || '').trim();
+const icKey = (date, key, suf) => date + '|' + key.replace(/[.\/]/g, '_') + '|' + suf;
+const hasParts = i => !!(i && Array.isArray(i.parts) && i.parts.length);
+function tk(t) {
+if (!t || !/^\d{1,2}:\d{2}$/.test(t)) return 99999;
+const [h, m] = t.split(':').map(Number); if (h > 23) return 99999;
+return (h * 60 + m - 720 + 1440) % 1440;
+}
+function payCat(m) {
+m = m || '';
+if (m.includes('현금')) return '현금';
+if (m.includes('바로') || m.includes('바결')) return '바로결제';
+if (m.includes('하이') || m.includes('하패')) return '하이패스';
+if (m.includes('카드')) return '카드';
+if (m.includes('계좌')) return '계좌';
+return '기타';
+}
+function nomMixOf(i) {   // 복합 지명비 [{m, a}] (예전 '현금+계좌' 기록도 변환)
+if (!i) return [];
+if (i.nomPay === '복합') return Array.isArray(i.nomMix) ? i.nomMix : [];
+if (i.nomPay === '혼합') { const fee = (Number(incenSettings.nominationFee) || 0) * (i.nomCount || 1), ac = Math.min(fee, Number(i.nomAcct) || 0); return [{ m: '현금', a: fee - ac }, { m: '계좌', a: ac }].filter(x => x.a > 0); }
+return [];
+}
+function nomSplit(i) {
+const fee = (Number(incenSettings.nominationFee) || 0) * ((i && i.nomCount) || 1);
+if (!i || !i.nominated) return { cash: 0, acct: 0, card: 0 };
+if (i.nomPay === '카드') return { cash: 0, acct: 0, card: fee };
+if (i.nomPay === '복합' || i.nomPay === '혼합') { const o = { cash: 0, acct: 0, card: 0 }, K = { 현금: 'cash', 계좌: 'acct', 카드: 'card' }; nomMixOf(i).forEach(x => { o[K[x.m] || 'cash'] += Number(x.a) || 0; }); return o; }
+const acct = i.nomPay === '계좌' ? fee : i.nomPay === '혼합' ? Math.min(fee, Number(i.nomAcct) || 0) : 0;
+return { cash: fee - acct, acct, card: 0 };
+}
+const pay2Of = i => (i && i.pay2 && Number(i.pay2.amount) > 0) ? i.pay2 : null;
+const sleepOf = i => (i && i.sleep && Number(i.sleep.amount) > 0) ? i.sleep : null;   // 수면비 { method, amount }
+const tipsOf = i => (i && Array.isArray(i.tips)) ? i.tips.filter(t => Number(t.amount) > 0) : [];   // 대지급 [{therapist, amount, payout, at}]
+const tipSum = i => tipsOf(i).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+const saleTotal = i => (Number(i.price) || 0) + (pay2Of(i) ? Number(i.pay2.amount) : 0) + (sleepOf(i) ? Number(i.sleep.amount) : 0) + tipSum(i);
+function incenRows(date) {
+const fee = Number(incenSettings.nominationPay) || 0, baseDef = Number(incenSettings.dailyBase) || 0;   // fee = 관리사에게 지급하는 지명 인센
+const map = {};
+const add = (name, sess) => { const k = normName(name); if (!k) return; (map[k] = map[k] || { key: k, sessions: [], nation: null }).sessions.push(sess); return map[k]; };
+salesData.filter(i => i.date === date).forEach(i => {
+if (i.type === '기타지출') return;
+if (i.type === '인센지급') {
+const r = add(i.therapist, { course: '추가', nominated: false, amount: i.price, start: '99:99', id: i.id, manual: true });
+if (r && !r.nation && i.nation) r.nation = i.nation;
+} else {
+if (hasParts(i)) i.parts.forEach(p => add(p.therapist, { course: p.course || '', nominated: !!p.nominated, nomPay: ((i.nomPay === '복합' || i.nomPay === '혼합') ? (nomSplit(i).acct ? '혼합' : '현금') : (i.nomPay || '현금')), amount: (Number(p.incen) || 0) + (p.nominated ? fee : 0), start: p.start || '', id: i.id, manual: false, share: Number(p.share) || 0 }));
+else add(i.therapist, { course: i.course || '', nominated: !!i.nominated, nomPay: ((i.nomPay === '복합' || i.nomPay === '혼합') ? (nomSplit(i).acct ? '혼합' : '현금') : (i.nomPay || '현금')), amount: (Number(i.incen) || 0) + (i.nominated ? fee : 0), start: i.startTime || '', id: i.id, manual: false, share: saleTotal(i) - (sleepOf(i) ? Number(i.sleep.amount) : 0) - tipSum(i) });
+}
+});
+const attSet = new Set((attendance[date] || []).map(normName));
+attSet.forEach(k => { if (k && !map[k]) map[k] = { key: k, sessions: [], nation: null }; });   // 예약장부에서 '가능'(출근)으로 바꾼 관리사는 바로 인센표에 표시
+const dayOrd = (incenOv[date + '|_order|list'] || {}).names || therapistOrder; // 일자별 순서(없으면 기본 순서)
+const ordIdx = k => { const x = dayOrd.indexOf(k); return x < 0 ? 99999 : x; };
+const keys = Object.keys(map).sort((a, b) => (ordIdx(a) - ordIdx(b)) || a.localeCompare(b, 'ko'));
+let n = 7;
+keys.forEach(k => {
+map[k].sessions.sort((a, b) => (a.manual - b.manual) || (tk(a.start) - tk(b.start)) || a.id - b.id);
+// 인센 0원(고객 요청 교체 등)인 자동 칸은 표시하지 않고 뒤 칸이 앞으로 이동 (칸 수정값 키는 원래 순번 oi 기준)
+map[k].vis = map[k].sessions.map((x, j) => ({ x, j })).filter(e => e.x.manual || (() => { const o = incenOv[icKey(date, k, 'c' + e.j)]; return (Number(o ? o.amount : e.x.amount) || 0) > 0; })());
+n = Math.max(n, map[k].vis.length);
+});
+const rows = keys.map(k => {
+const r = map[k], cells = [], oiArr = [];
+for (let i = 0; i < n; i++) {
+const vs = r.vis[i] || null, auto = vs ? vs.x : null, oi = vs ? vs.j : r.sessions.length + (i - r.vis.length), ov = incenOv[icKey(date, k, 'c' + oi)]; oiArr.push(oi);
+if (ov) cells.push({ course: ov.course || '', nominated: !!ov.nominated, nomPay: auto ? auto.nomPay : '현금', amount: Number(ov.amount) || 0, manual: auto ? auto.manual : false, id: auto ? auto.id : null, ov: true, share: auto ? auto.share : 0 });
+else cells.push(auto ? Object.assign({ ov: false }, auto) : null);
+}
+const rowOv = incenOv[icKey(date, k, 'row')] || {};
+const filled = cells.filter(c => c && (c.course || c.amount > 0));
+const count = filled.filter(c => !c.manual && c.amount > 0).length; // 인센 0원(고객 요청 교체 등)은 횟수 제외
+const sum = cells.reduce((t, c) => t + (c ? c.amount : 0), 0);
+const has = filled.length > 0 || r.sessions.some(x => !x.manual && x.course);
+const alba = rowOv.alba !== undefined ? !!rowOv.alba : !!therapistAlba[k];
+const base = alba ? ((has || attSet.has(k)) ? (rowOv.base !== undefined ? Number(rowOv.base) || 0 : Number(incenSettings.albaPay) || 0) : 0)   // 일일알바: 출근하면 일급
+: has ? (rowOv.base !== undefined ? Number(rowOv.base) || 0 : baseDef) : 0;
+return { key: k, name: k, cells, oi: oiArr, count, sum, base, baseOv: rowOv.base !== undefined, total: sum + base, nation: rowOv.nation || therapistNation[k] || r.nation || '태국', paid: !!rowOv.paid, paidOn: rowOv.paidOn || '', settled: rowOv.settled, alba, albaOv: rowOv.alba !== undefined };
+});
+return { rows, n };
+}
+            let cash = 0; const cashExp = [];
+            salesData.filter(i => i.date === date).forEach(i => {
+                if (i.type === '인센지급') return;
+                if (i.type === '기타지출') {
+                    if (i.payType !== '계좌' && i.payType !== '개인' && i.payType !== '봉투') { const amt = Number(i.price) || 0; if (amt > 0) cashExp.push({ key: String(i.id), desc: [i.category, (i.note || '').trim()].filter(Boolean).join(' ') || '현금지출', amount: amt }); }
+                    return;
+                }
+                if (payCat(i.payMethod) === '현금') cash += Number(i.price) || 0;
+                if (pay2Of(i) && payCat(i.pay2.method) === '현금') cash += Number(i.pay2.amount);
+                if (sleepOf(i) && payCat(i.sleep.method) === '현금') cash += Number(i.sleep.amount);
+                tipsOf(i).forEach((t, ti) => { if (!t.expId && Number(t.payout) > 0) cashExp.push({ key: i.id + ':t' + ti, desc: '대지급 ' + normName(t.therapist), amount: Number(t.payout) }); });
+                if (i.nominated && incenSettings.nomInSales) cash += nomSplit(i).cash;
+            });
+            let incen = 0;
+            incenRows(date).rows.forEach(r => {
+                if (r.alba) { if (r.total) cashExp.push({ key: 'a:' + r.name, desc: '알바 ' + r.name, amount: r.total }); }
+                else incen += r.total;
+            });
+            return { cash, incen, cashExp };
+        }
         function sbPrefs() { try { return JSON.parse(localStorage.getItem(SB_LS) || '{}'); } catch (e) { return {}; } }
         window.openSalesImportModal = function() {
             if (guardEdit()) return;
@@ -3209,6 +3360,15 @@
             const cashLike = accounts.find(a => a.id !== document.getElementById('sbAcct').value && /현금|시재/.test(a.name)) || accounts.find(a => a.id !== document.getElementById('sbAcct').value);
             document.getElementById('sbToAcct').value = accounts.some(a => a.id === p.toAcct) && p.toAcct !== document.getElementById('sbAcct').value ? p.toAcct : (cashLike ? cashLike.id : '');
             sbCatMap = p.cat || {}; sbFillTypes(p.types || {});
+            const c = p.cash || {};
+            const tsC = document.getElementById('sbTabC');
+            tsC.innerHTML = tabs.map(t => `<option value="${t.key}">${escapeHtml(t.name)}</option>`).join('');
+            tsC.value = tabs.some(t => t.key === c.tab) ? c.tab : ((tabs.find(t => /현금/.test(t.name)) || {}).key || currentTab);
+            document.getElementById('sbAcctC').innerHTML = opts;
+            const cashAcc = accounts.find(a => /현금|시재/.test(a.name));
+            document.getElementById('sbAcctC').value = accounts.some(a => a.id === c.acct) ? c.acct : (cashAcc ? cashAcc.id : (accounts[0] || {}).id);
+            sbFillTypesC(c.types || {});
+            sbMode = 'acct'; sbSetMode('acct');
             const today = ymd(new Date());
             document.getElementById('sbStart').value = today.slice(0, 8) + '01';
             document.getElementById('sbEnd').value = today;
@@ -3255,6 +3415,31 @@
             sbApplyCatSkip();
         }
         window.sbCatChange = function(ci, val) { sbCatMap[sbCats[ci]] = val; sbApplyCatSkip(); sbRender(); };
+        window.sbFillTypesC = function(want) {
+            want = want || {};
+            const list = txTypesMap[document.getElementById('sbTabC').value] || [];
+            const inc = list.filter(t => t.effect === 'INCOME'), exp = list.filter(t => t.effect === 'EXPENSE');
+            const fill = (selId, arr, prefer) => {
+                const sel = document.getElementById(selId);
+                sel.innerHTML = arr.length ? arr.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('') : '<option value="">(해당 구분 없음)</option>';
+                const pick = arr.find(t => t.id === want[selId]) || prefer.map(re => arr.find(t => re.test(t.name))).find(Boolean) || arr[0];
+                if (pick) sel.value = pick.id;
+            };
+            fill('sbTypeCS', inc, [/현금/]); fill('sbTypeInc', exp, [/인센/]); fill('sbTypeCE', exp, [/현금/, /지출/]);
+            if (sbRows.length && sbMode === 'cash') sbRender();
+        };
+        window.sbSetMode = function(mode) {
+            sbMode = mode;
+            document.getElementById('sbPanelAcct').classList.toggle('hidden', mode !== 'acct');
+            document.getElementById('sbPanelCash').classList.toggle('hidden', mode !== 'cash');
+            const on = 'bg-indigo-600 text-white border-indigo-600', off = 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+            document.getElementById('sbModeAcct').className = 'py-2 rounded-xl text-sm font-bold border ' + (mode === 'acct' ? on : off);
+            document.getElementById('sbModeCash').className = 'py-2 rounded-xl text-sm font-bold border ' + (mode === 'cash' ? on : off);
+            sbRows = []; sbCats = [];
+            document.getElementById('sbList').innerHTML = '<div class="p-4 text-center text-xs text-slate-400">기간을 고르고 [불러오기]를 눌러 주세요.</div>';
+            document.getElementById('sbCount').textContent = ''; document.getElementById('sbAll').checked = false;
+            const cb = document.getElementById('sbCatBox'); cb.classList.add('hidden'); cb.innerHTML = '';
+        };
         function sbSummary() {
             const sel = sbRows.filter(r => r.checked);
             const sum = a => a.reduce((t, r) => t + (SB_KINDS[r.kind].out ? -r.amount : r.amount), 0);
@@ -3270,7 +3455,7 @@
                 <span class="w-20 shrink-0 text-slate-500">${r.date}</span>
                 <span class="w-16 shrink-0 text-center px-1.5 py-0.5 rounded text-[10px] font-semibold ${k.tag}">${k.label}</span>
                 <span class="flex-1 min-w-0 truncate font-medium text-slate-700" title="${escapeHtml(r.desc)}">${escapeHtml(r.desc)}</span>
-                ${r.skip ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">제외</span>' : r.done ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">이미 가져옴</span>' : r.dup ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-semibold">직접 입력과 동일</span>' : ''}
+                ${r.changed ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-semibold" title="가져온 뒤 매출장부 금액이 바뀌었습니다. 기존 거래를 직접 확인해 고쳐 주세요.">금액 바뀜 (기존 ${formatKRW(r.changed.old)})</span>` : r.skip ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">제외</span>' : r.done ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">이미 가져옴</span>' : r.dup ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-semibold">직접 입력과 동일</span>' : r.open ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-semibold" title="이 날짜의 마감이 아직 저장되지 않았습니다. 합계가 바뀔 수 있습니다.">마감 전</span>' : ''}
                 <span class="w-24 shrink-0 text-right font-bold ${k.out ? 'text-rose-600' : 'text-emerald-600'}">${k.out ? '-' : ''}${formatKRW(r.amount)}</span></label>`; }).join('');
             sbSummary();
         }
@@ -3279,8 +3464,9 @@
         window.sbLoad = async function() {
             const col = document.getElementById('sbStore').value, start = document.getElementById('sbStart').value, end = document.getElementById('sbEnd').value;
             if (!start || !end || start > end) { showToast('시작일과 종료일을 확인해 주세요.', 'error'); return; }
+            const kinds = Object.keys(SB_KINDS).filter(k => SB_KINDS[k].mode === sbMode);
             const use = k => document.getElementById(SB_KINDS[k].use).checked;
-            if (!Object.keys(SB_KINDS).some(use)) { showToast('가져올 종류를 하나 이상 선택해 주세요.', 'info'); return; }
+            if (!kinds.some(use)) { showToast('가져올 종류를 하나 이상 선택해 주세요.', 'info'); return; }
             const btn = document.getElementById('sbLoadBtn'); btn.disabled = true; btn.textContent = '불러오는 중...';
             try {
                 const months = []; let [y, m] = start.slice(0, 7).split('-').map(Number); const [ey, em] = end.slice(0, 7).split('-').map(Number);
@@ -3288,14 +3474,16 @@
                 if (months.length > 24) { showToast('한 번에 24개월까지만 불러올 수 있습니다.', 'error'); return; }
                 const db = sbGetDb();
                 const snaps = await Promise.all([getDoc(doc(db, col, 'salesStore')), ...months.map(mo => getDoc(doc(db, col, 'm_' + mo)))]);
-                const inc = (snaps[0].exists() && snaps[0].data().incenSettings) || {};
+                const ST = (snaps[0].exists() && snaps[0].data()) || {};
+                const inc = ST.incenSettings || {};
                 const nomIn = !!inc.nomInSales, feeUnit = Number(inc.nominationFee) || 0;
                 const inRange = d => !!d && d >= start && d <= end;
+                const M = { salesData: [], attendance: {}, incenOv: {}, dailyClose: [], acctDeposits: [] };
+                snaps.slice(1).forEach(sn => { if (!sn.exists()) return; const d = sn.data(); M.salesData = M.salesData.concat(d.salesData || []); M.dailyClose = M.dailyClose.concat(d.dailyClose || []); M.acctDeposits = M.acctDeposits.concat(d.acctDeposits || []); Object.assign(M.attendance, d.attendance || {}); Object.assign(M.incenOv, d.incenOv || {}); });
+                const closed = new Set(M.dailyClose.filter(x => x && x.chk).map(x => x.date));
                 const rows = [];
-                snaps.slice(1).forEach(sn => {
-                    if (!sn.exists()) return;
-                    const d = sn.data();
-                    (d.salesData || []).forEach(i => {
+                if (sbMode === 'acct') {
+                    M.salesData.forEach(i => {
                         if (!i || !inRange(i.date) || i.type === '인센지급') return;
                         if (i.type === '기타지출') {   // 계좌지출
                             const amt = Number(i.price) || 0;
@@ -3310,20 +3498,37 @@
                         if (i.sleep && sbPayCat(i.sleep.method) === '계좌') add(':sl', i.sleep.amount, base);
                         if (nomIn) add(':nm', sbNomAcct(i, feeUnit), base + ' (지명비)');
                     });
-                    if (use('dep')) (d.acctDeposits || []).forEach(x => {
-                        const amt = Number(x.price) || 0;
+                    if (use('dep')) M.acctDeposits.forEach(x => {
+                        const amt = Number(x && x.price) || 0;
                         if (x && inRange(x.date) && amt > 0) rows.push({ kind: 'dep', cat: (x.category || '').trim(), src: `${col}:d${x.id}`, date: x.date, desc: [x.category, (x.note || '').trim()].filter(Boolean).join(' ') || '계좌입금', amount: amt });
                     });
-                    if (use('col')) (d.dailyClose || []).forEach(x => {
+                    if (use('col')) M.dailyClose.forEach(x => {
                         const amt = Number(x && x.accountCollect) || 0;
                         if (x && inRange(x.date) && amt > 0) rows.push({ kind: 'col', src: `${col}:c${x.date}`, date: x.date, desc: '계좌수금', amount: amt });
                     });
-                });
-                const order = { sale: 0, dep: 1, exp: 2, col: 3 };
+                } else {
+                    const dates = new Set();
+                    M.salesData.forEach(i => { if (i && inRange(i.date)) dates.add(i.date); });
+                    Object.keys(M.attendance).forEach(d => { if (inRange(d)) dates.add(d); });
+                    [...dates].sort().forEach(date => {
+                        const r = sbCalcDay(date, ST, M);
+                        const open = !closed.has(date);
+                        if (use('cs') && r.cash > 0) rows.push({ kind: 'cs', src: `${col}:cs${date}`, date, desc: '현금매출', amount: r.cash, open });
+                        if (use('inc') && r.incen > 0) rows.push({ kind: 'inc', src: `${col}:ic${date}`, date, desc: '관리사 인센', amount: r.incen, open });
+                        if (use('ce')) r.cashExp.forEach(e => rows.push({ kind: 'ce', src: `${col}:ce${date}:${e.key}`, date, desc: e.desc, amount: e.amount }));
+                    });
+                }
+                const order = { sale: 0, dep: 1, exp: 2, col: 3, cs: 0, inc: 1, ce: 2 };
                 rows.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.src.localeCompare(b.src));
-                const have = new Set(transactions.map(t => t.src).filter(Boolean));
+                const haveMap = new Map(transactions.filter(t => t.src).map(t => [t.src, t]));
                 const manual = new Set(transactions.map(t => [t.date, (t.description || '').trim(), Number(t.amount)].join('|')));
-                rows.forEach(r => { r.done = have.has(r.src); r.dup = !r.done && manual.has([r.date, r.desc, r.amount].join('|')); r.checked = !r.done && !r.dup; });
+                rows.forEach(r => {
+                    const old = haveMap.get(r.src);
+                    r.done = !!old;
+                    if (old && Number(old.amount) !== r.amount) r.changed = { old: Number(old.amount) };
+                    r.dup = !r.done && manual.has([r.date, r.desc, r.amount].join('|'));
+                    r.checked = !r.done && !r.dup && !r.open;
+                });
                 sbRows = rows; sbRenderCats(); sbRender();
             } catch (e) {
                 console.warn(e);
@@ -3333,9 +3538,10 @@
         window.sbApply = function() {
             if (guardEdit()) return;
             const picks = sbRows.filter(r => r.checked && !r.done && !r.skip);
-            const category = document.getElementById('sbTab').value, accountId = document.getElementById('sbAcct').value, toAcct = document.getElementById('sbToAcct').value;
+            const cashMode = sbMode === 'cash';
+            const category = document.getElementById(cashMode ? 'sbTabC' : 'sbTab').value, accountId = document.getElementById(cashMode ? 'sbAcctC' : 'sbAcct').value, toAcct = document.getElementById('sbToAcct').value;
             if (!picks.length) { showToast('추가할 내역을 선택해 주세요.', 'info'); return; }
-            if (!accountId) { showToast('매장 계좌를 선택해 주세요.', 'error'); return; }
+            if (!accountId) { showToast(cashMode ? '현금 계좌를 선택해 주세요.' : '매장 계좌를 선택해 주세요.', 'error'); return; }
             const tlist = txTypesMap[category] || [];
             const typeFor = r => {
                 if (r.kind === 'dep') { const m = sbCatMap[sbCatKey(r)]; if (m && m !== '__skip' && tlist.some(t => t.id === m)) return m; }
@@ -3351,8 +3557,12 @@
             const sumOf = out => picks.filter(r => SB_KINDS[r.kind].out === out).reduce((t, r) => t + r.amount, 0);
             const byType = {}; picks.forEach(r => { const n = (tlist.find(t => t.id === typeFor(r)) || {}).name || '?'; byType[n] = (byType[n] || 0) + 1; });
             if (!confirm(`${picks.length}건을 '${tabName}' 장부에 추가할까요?\n\n입금 ${formatKRW(sumOf(false))}\n출금 ${formatKRW(sumOf(true))}\n\n구분별: ${Object.entries(byType).map(([n, c]) => n + ' ' + c + '건').join(', ')}`)) return;
-            const types = {}; Object.keys(SB_KINDS).forEach(k => { types[SB_KINDS[k].sel] = document.getElementById(SB_KINDS[k].sel).value; });
-            try { localStorage.setItem(SB_LS, JSON.stringify({ store: document.getElementById('sbStore').value, tab: category, acct: accountId, toAcct, types, cat: sbCatMap })); } catch (e) {}
+            const types = {}; Object.keys(SB_KINDS).filter(k => SB_KINDS[k].mode === sbMode).forEach(k => { types[SB_KINDS[k].sel] = document.getElementById(SB_KINDS[k].sel).value; });
+            try {
+                const pr = sbPrefs(); pr.store = document.getElementById('sbStore').value;
+                if (cashMode) pr.cash = { tab: category, acct: accountId, types }; else Object.assign(pr, { tab: category, acct: accountId, toAcct, types, cat: sbCatMap });
+                localStorage.setItem(SB_LS, JSON.stringify(pr));
+            } catch (e) {}
             const base = Date.now();
             picks.forEach((r, i) => {
                 const tid = typeFor(r);
@@ -3500,6 +3710,71 @@
             return () => true;
         }
 
+
+        // ===== 거래 목록 열 너비 조절 / 고정 (ver.28) =====
+        const COLW_KEY = 'store_app_colw_v1';
+        const COLW_DEFAULT = { chk: 44, drag: 32, seq: 56, date: 88, type: 120, acct: 180, amount: 120, bal: 140, manage: 84 };
+        const COLW_MIN = { seq: 44, date: 72, type: 64, acct: 90, amount: 80, bal: 90 };
+        let colState = { w: {}, locked: false };
+        function shortDate(d) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+            return m ? `${m[1].slice(2)}/${m[2]}/${m[3]}` : (d || '');
+        }
+        function loadColState() {
+            try { const o = JSON.parse(localStorage.getItem(COLW_KEY) || '{}'); colState = { w: o.w || {}, locked: !!o.locked }; } catch (e) {}
+        }
+        function saveColState() { try { localStorage.setItem(COLW_KEY, JSON.stringify(colState)); } catch (e) {} }
+        function applyColState() {
+            const t = document.getElementById('txTable'); if (!t) return;
+            document.querySelectorAll('#txColgroup col').forEach(c => {
+                const k = c.dataset.k;
+                if (k === 'desc') { c.style.width = ''; return; }
+                c.style.width = (colState.w[k] || COLW_DEFAULT[k]) + 'px';
+            });
+            t.classList.toggle('cols-locked', colState.locked);
+            const lb = document.getElementById('colLockBtn');
+            if (lb) {
+                lb.textContent = colState.locked ? '🔒 고정됨 (해제)' : '🔓 열 너비 고정';
+                lb.className = lb.className.replace(/ ?!?(bg-indigo-600|text-white|border-indigo-600)/g, '');
+                if (colState.locked) lb.className += ' bg-indigo-600 text-white border-indigo-600';
+            }
+            const rb = document.getElementById('colResetBtn');
+            if (rb) { rb.disabled = colState.locked; rb.style.opacity = colState.locked ? '0.4' : ''; rb.title = colState.locked ? '고정을 해제하면 초기화할 수 있습니다' : ''; }
+        }
+        window.toggleColLock = function() { colState.locked = !colState.locked; saveColState(); applyColState(); };
+        window.resetColWidths = function() { if (colState.locked) return; colState.w = {}; saveColState(); applyColState(); };
+        function initColResize() {
+            loadColState(); applyColState();
+            document.querySelectorAll('#txTable .col-rz').forEach(h => {
+                h.addEventListener('click', e => e.stopPropagation());
+                h.addEventListener('pointerdown', e => {
+                    if (colState.locked) return;
+                    e.preventDefault(); e.stopPropagation();
+                    const k = h.dataset.k;
+                    const col = document.querySelector(`#txColgroup col[data-k="${k}"]`);
+                    const t = document.getElementById('txTable');
+                    const startX = e.clientX, startW = col.getBoundingClientRect().width;
+                    const descCol = document.querySelector('#txColgroup col[data-k="desc"]');
+                    const descTh = document.querySelectorAll('#txTable thead th')[5];
+                    const others = descTh.getBoundingClientRect().width;
+                    h.classList.add('active');
+                    try { h.setPointerCapture(e.pointerId); } catch (_) {}
+                    const move = ev => {
+                        let w = startW + (ev.clientX - startX);
+                        w = Math.max(COLW_MIN[k] || 44, w);
+                        w = Math.min(w, startW + others - 140); // 항목/적요 칸 최소 140px 확보 → 가로 스크롤 방지
+                        col.style.width = Math.round(w) + 'px';
+                    };
+                    const up = () => {
+                        h.classList.remove('active');
+                        h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+                        colState.w[k] = Math.round(col.getBoundingClientRect().width); saveColState();
+                    };
+                    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+                });
+            });
+        }
+
         function renderTransactionList() {
             const typeFilter = document.getElementById('filterType').value;
             const accountFilter = document.getElementById('filterAccount').value;
@@ -3615,10 +3890,10 @@
                         <td class="py-3 px-4 text-center"><input type="checkbox" class="tx-checkbox rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" value="${tx.id}"></td>
                         <td class="py-3 px-2 text-center"><span class="drag-handle inline-flex ${currentSort.column ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-indigo-600 cursor-grab'}" style="touch-action:none" title="${currentSort.column ? '정렬 중에는 순서를 바꿀 수 없습니다. "작성적용" 또는 "작성정렬"을 눌러주세요' : '드래그하여 순서 변경'}"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span></td>
                         <td class="py-3 px-2 text-center text-xs font-bold text-slate-400">${tx.originalIndex}</td>
-                        <td class="py-3 px-4 font-medium text-slate-600">${hl(tx.date)}</td>
+                        <td class="py-3 px-2 font-medium text-slate-600 whitespace-nowrap">${hl(shortDate(tx.date))}</td>
                         <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${badgeColor}">${hl(typeName)}</span></td>
-                        <td class="py-3 px-4 font-medium text-slate-800">${hl(tx.description)}</td>
-                        <td class="py-3 px-4 text-slate-600">${hl(accDisplayStr)}</td>
+                        <td class="py-3 px-4 font-medium text-slate-800 break-words">${hl(tx.description)}</td>
+                        <td class="py-3 px-4 text-slate-600 break-words">${hl(accDisplayStr)}</td>
                         <td class="py-3 px-4 text-right font-bold ${effect === 'INCOME' ? 'text-emerald-600' : effect === 'EXPENSE' ? 'text-rose-600' : 'text-sky-700'}">${hl(formatKRW(Number(tx.amount)))}</td>
                         <td class="py-3 px-4 text-right font-semibold whitespace-nowrap">${balCell((balAfter[tx.id] || {}).from, 'text-slate-700')}${effect === 'TRANSFER' ? `<div class="text-[11px] font-medium leading-tight" title="받는 계좌 잔액">➔ ${balCell((balAfter[tx.id] || {}).to, 'text-slate-500')}</div>` : ''}</td>
                         <td class="py-3 px-4 text-center">
