@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.21</title>
+    <title>통합 자금 관리 ver.23</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -253,7 +253,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.21</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.23</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -487,6 +487,7 @@
                         <div class="flex flex-wrap items-center gap-2 text-sm">
                             <button type="button" onclick="downloadImportTemplate()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold rounded-lg border border-teal-200 transition-colors" title="거래를 한꺼번에 올릴 수 있는 엑셀 양식 받기"><i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>양식 받기</span></button>
                             <button type="button" onclick="pickExcelFile()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold rounded-lg border border-teal-200 transition-colors" title="작성한 양식을 올려 거래 추가"><i data-lucide="file-up" class="w-3.5 h-3.5"></i><span>엑셀 올리기</span></button>
+                            <button type="button" onclick="openSalesImportModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg border border-indigo-200 transition-colors" title="통합 매출장부(도담·팜팜)에 기록된 계좌 매출을 불러와 거래장부에 넣습니다"><i data-lucide="download-cloud" class="w-3.5 h-3.5"></i><span>매출장부 가져오기</span></button>
                             <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(this)">
                             <button type="button" id="undoBtn" onclick="undoLast()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="직전 작업을 되돌립니다 (Ctrl+Z). 저장하기를 눌러야 클라우드에 반영됩니다." disabled><i data-lucide="undo-2" class="w-3.5 h-3.5"></i><span>되돌리기</span></button>
                             <button type="button" onclick="applyCurrentOrder()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm" title="지금 정렬된 모습 그대로 순번을 확정하고, 바로 드래그로 조정할 수 있게 합니다">
@@ -833,6 +834,47 @@
             <div class="px-6 py-4 border-t border-slate-100 flex gap-3 shrink-0">
                 <button type="button" onclick="closeModal('copyMonthModal')" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl">취소</button>
                 <button type="button" onclick="applyCopyMonth()" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl">선택한 거래 복사</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 매출장부 계좌 내역 가져오기 -->
+    <div id="salesImportModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
+                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2"><i data-lucide="download-cloud" class="w-5 h-5 text-indigo-600"></i>매출장부에서 계좌 내역 가져오기</h3>
+                <button type="button" onclick="closeModal('salesImportModal')" class="text-slate-400 hover:text-slate-600 rounded-lg p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-3 overflow-y-auto">
+                <p class="text-xs text-slate-500 leading-relaxed">통합 매출장부의 <b>계좌 매출 · 계좌입금 · 계좌지출 · 계좌수금</b>을 불러옵니다. 카드·어플 결제는 정산 후 계좌입금에 적힌 것만 들어옵니다. 이미 가져온 건과, 직접 입력하신 것과 날짜·적요·금액이 같은 건은 체크가 빠져 있습니다.</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">매장</label><select id="sbStore" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"><option value="dodam">도담</option><option value="pampam">팜팜</option></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTab" onchange="sbFillTypes()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">시작일</label><input type="date" id="sbStart" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">종료일</label><input type="date" id="sbEnd" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">매장 계좌</label><select id="sbAcct" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">수금 받는 계좌 <span class="font-normal text-slate-400">(이동일 때)</span></label><select id="sbToAcct" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌 매출 구분</label><select id="sbTypeSale" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌입금 구분</label><select id="sbTypeDep" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌지출 구분</label><select id="sbTypeExp" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌수금 구분</label><select id="sbTypeCol" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                </div>
+                <div class="grid grid-cols-4 gap-2 text-xs">
+                    <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseSale" checked> 계좌 매출</label>
+                    <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseDep" checked> 계좌입금</label>
+                    <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseExp" checked> 계좌지출</label>
+                    <label class="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 border border-slate-200 rounded-lg font-medium text-slate-600 cursor-pointer"><input type="checkbox" id="sbUseCol" checked> 계좌수금</label>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                    <label class="inline-flex items-center gap-1.5 font-medium text-slate-600"><input type="checkbox" id="sbAll" onchange="sbToggleAll(this.checked)"> 전체 선택</label>
+                    <span id="sbCount" class="text-slate-500"></span>
+                </div>
+                <div id="sbList" class="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-[32vh] overflow-y-auto"><div class="p-4 text-center text-xs text-slate-400">기간을 고르고 [불러오기]를 눌러 주세요.</div></div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 grid grid-cols-3 gap-3 shrink-0">
+                <button type="button" onclick="closeModal('salesImportModal')" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl">취소</button>
+                <button type="button" id="sbLoadBtn" onclick="sbLoad()" class="py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold rounded-xl">불러오기</button>
+                <button type="button" onclick="sbApply()" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl">선택한 내역 추가</button>
             </div>
         </div>
     </div>
@@ -1494,7 +1536,8 @@
                     toAccountId: tx.toAccountId || null,
                     description: tx.description || '',
                     amount: Number(tx.amount) || 0,
-                    originalIndex: tx.originalIndex || 0
+                    originalIndex: tx.originalIndex || 0,
+                    ...(tx.src ? { src: String(tx.src) } : {})
                 }));
 
                 const sanitizedAccounts = accounts.map(acc => ({
@@ -3123,6 +3166,175 @@
             renderApp();
             showToast(`${good.length}건을 추가했습니다.`);
         }
+
+        // ===== 매출장부(도담·팜팜)의 계좌 내역 가져오기 (ver.23) =====
+        // 통합 매출장부는 별도 Firebase(dodam8725)에 저장되므로, 읽기 전용으로 연결해 월별 문서(컬렉션/m_YYYY-MM)만 읽어옵니다.
+        const SALESBOOK_CFG = { apiKey: "AIzaSyDE2sKZRyVMFIWnnvxb2QU0_QoB_HFgoaY", authDomain: "dodam8725.firebaseapp.com", projectId: "dodam8725", storageBucket: "dodam8725.firebasestorage.app", messagingSenderId: "227758659443", appId: "1:227758659443:web:280107f08cf2cdb4cf9706" };
+        const SB_LS = 'store_app_salesimport_v1';
+        const SB_KINDS = { sale: { label: '계좌 매출', tag: 'bg-emerald-100 text-emerald-700', out: false, use: 'sbUseSale', sel: 'sbTypeSale' }, dep: { label: '계좌입금', tag: 'bg-teal-100 text-teal-700', out: false, use: 'sbUseDep', sel: 'sbTypeDep' }, exp: { label: '계좌지출', tag: 'bg-rose-100 text-rose-700', out: true, use: 'sbUseExp', sel: 'sbTypeExp' }, col: { label: '계좌수금', tag: 'bg-sky-100 text-sky-700', out: true, use: 'sbUseCol', sel: 'sbTypeCol' } };
+        let sbDb = null, sbRows = [];
+        function sbGetDb() { if (!sbDb) sbDb = getFirestore(initializeApp(SALESBOOK_CFG, 'salesbook')); return sbDb; }
+        function sbPayCat(m) {
+            m = m || '';
+            if (m.includes('현금')) return '현금';
+            if (m.includes('바로') || m.includes('바결')) return '바로결제';
+            if (m.includes('하이') || m.includes('하패')) return '하이패스';
+            if (m.includes('카드')) return '카드';
+            if (m.includes('계좌')) return '계좌';
+            return '기타';
+        }
+        function sbNomAcct(i, feeUnit) {   // 지명비 중 계좌로 받은 금액
+            if (!i || !i.nominated) return 0;
+            const fee = (Number(feeUnit) || 0) * (i.nomCount || 1);
+            if (i.nomPay === '계좌') return fee;
+            let mix = null;
+            if (i.nomPay === '복합') mix = Array.isArray(i.nomMix) ? i.nomMix : [];
+            else if (i.nomPay === '혼합') { const ac = Math.min(fee, Number(i.nomAcct) || 0); mix = [{ m: '현금', a: fee - ac }, { m: '계좌', a: ac }]; }
+            return mix ? mix.filter(x => x.m === '계좌').reduce((t, x) => t + (Number(x.a) || 0), 0) : 0;
+        }
+        function sbPrefs() { try { return JSON.parse(localStorage.getItem(SB_LS) || '{}'); } catch (e) { return {}; } }
+        window.openSalesImportModal = function() {
+            if (guardEdit()) return;
+            const p = sbPrefs();
+            document.getElementById('sbStore').value = p.store || 'dodam';
+            const ts = document.getElementById('sbTab');
+            ts.innerHTML = tabs.map(t => `<option value="${t.key}">${escapeHtml(t.name)}</option>`).join('');
+            ts.value = tabs.some(t => t.key === p.tab) ? p.tab : currentTab;
+            const opts = accounts.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+            document.getElementById('sbAcct').innerHTML = opts;
+            document.getElementById('sbToAcct').innerHTML = opts;
+            if (accounts.some(a => a.id === p.acct)) document.getElementById('sbAcct').value = p.acct;
+            const cashLike = accounts.find(a => a.id !== document.getElementById('sbAcct').value && /현금|시재/.test(a.name)) || accounts.find(a => a.id !== document.getElementById('sbAcct').value);
+            document.getElementById('sbToAcct').value = accounts.some(a => a.id === p.toAcct) && p.toAcct !== document.getElementById('sbAcct').value ? p.toAcct : (cashLike ? cashLike.id : '');
+            sbFillTypes(p.types || {});
+            const today = ymd(new Date());
+            document.getElementById('sbStart').value = today.slice(0, 8) + '01';
+            document.getElementById('sbEnd').value = today;
+            sbRows = [];
+            document.getElementById('sbList').innerHTML = '<div class="p-4 text-center text-xs text-slate-400">기간을 고르고 [불러오기]를 눌러 주세요.</div>';
+            document.getElementById('sbCount').textContent = '';
+            document.getElementById('sbAll').checked = false;
+            openModal('salesImportModal');
+            lucide.createIcons();
+        };
+        window.sbFillTypes = function(want) {
+            want = want || {};
+            const list = txTypesMap[document.getElementById('sbTab').value] || [];
+            const fill = (selId, arr, label, prefer) => {
+                const sel = document.getElementById(selId);
+                sel.innerHTML = arr.length ? arr.map(t => `<option value="${t.id}">${escapeHtml(t.name)}${label(t)}</option>`).join('') : '<option value="">(해당 구분 없음)</option>';
+                const pick = arr.find(t => t.id === want[selId]) || prefer.map(re => arr.find(t => re.test(t.name))).find(Boolean) || arr[0];
+                if (pick) sel.value = pick.id;
+            };
+            const inc = list.filter(t => t.effect === 'INCOME'), exp = list.filter(t => t.effect === 'EXPENSE'), out = list.filter(t => t.effect === 'EXPENSE' || t.effect === 'TRANSFER');
+            fill('sbTypeSale', inc, () => '', [/계좌/]);
+            fill('sbTypeDep', inc, () => '', [/입금/, /계좌/]);
+            fill('sbTypeExp', exp, () => '', [/계좌/, /지출|매입/]);
+            fill('sbTypeCol', out, t => t.effect === 'TRANSFER' ? ' (이동)' : '', [/수금/, /이동|이체/]);
+        };
+        function sbSummary() {
+            const sel = sbRows.filter(r => r.checked);
+            const sum = a => a.reduce((t, r) => t + (SB_KINDS[r.kind].out ? -r.amount : r.amount), 0);
+            const fmt = n => (n < 0 ? '-' : '') + formatKRW(Math.abs(n));
+            document.getElementById('sbCount').textContent = sbRows.length ? `전체 ${sbRows.length}건 · 선택 ${sel.length}건 (입금 ${fmt(sum(sel.filter(r => !SB_KINDS[r.kind].out)))} / 출금 ${fmt(-sum(sel.filter(r => SB_KINDS[r.kind].out)))})` : '';
+            document.getElementById('sbAll').checked = sbRows.length > 0 && sbRows.every(r => r.checked || r.done);
+        }
+        function sbRender() {
+            const box = document.getElementById('sbList');
+            if (!sbRows.length) { box.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">이 기간에 가져올 계좌 내역이 없습니다.</div>'; sbSummary(); return; }
+            box.innerHTML = sbRows.map((r, i) => { const k = SB_KINDS[r.kind]; return `<label class="flex items-center gap-2 px-3 py-2 text-xs ${r.done ? 'opacity-50' : 'cursor-pointer'}">
+                <input type="checkbox" class="sb-chk" data-i="${i}" ${r.checked ? 'checked' : ''} ${r.done ? 'disabled' : ''} onchange="sbPick(${i}, this.checked)">
+                <span class="w-20 shrink-0 text-slate-500">${r.date}</span>
+                <span class="w-16 shrink-0 text-center px-1.5 py-0.5 rounded text-[10px] font-semibold ${k.tag}">${k.label}</span>
+                <span class="flex-1 min-w-0 truncate font-medium text-slate-700" title="${escapeHtml(r.desc)}">${escapeHtml(r.desc)}</span>
+                ${r.done ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">이미 가져옴</span>' : r.dup ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-semibold">직접 입력과 동일</span>' : ''}
+                <span class="w-24 shrink-0 text-right font-bold ${k.out ? 'text-rose-600' : 'text-emerald-600'}">${k.out ? '-' : ''}${formatKRW(r.amount)}</span></label>`; }).join('');
+            sbSummary();
+        }
+        window.sbPick = function(i, on) { sbRows[i].checked = on; sbSummary(); };
+        window.sbToggleAll = function(on) { sbRows.forEach(r => { if (!r.done) r.checked = on; }); sbRender(); };
+        window.sbLoad = async function() {
+            const col = document.getElementById('sbStore').value, start = document.getElementById('sbStart').value, end = document.getElementById('sbEnd').value;
+            if (!start || !end || start > end) { showToast('시작일과 종료일을 확인해 주세요.', 'error'); return; }
+            const use = k => document.getElementById(SB_KINDS[k].use).checked;
+            if (!Object.keys(SB_KINDS).some(use)) { showToast('가져올 종류를 하나 이상 선택해 주세요.', 'info'); return; }
+            const btn = document.getElementById('sbLoadBtn'); btn.disabled = true; btn.textContent = '불러오는 중...';
+            try {
+                const months = []; let [y, m] = start.slice(0, 7).split('-').map(Number); const [ey, em] = end.slice(0, 7).split('-').map(Number);
+                while (y < ey || (y === ey && m <= em)) { months.push(`${y}-${String(m).padStart(2, '0')}`); m++; if (m > 12) { m = 1; y++; } }
+                if (months.length > 24) { showToast('한 번에 24개월까지만 불러올 수 있습니다.', 'error'); return; }
+                const db = sbGetDb();
+                const snaps = await Promise.all([getDoc(doc(db, col, 'salesStore')), ...months.map(mo => getDoc(doc(db, col, 'm_' + mo)))]);
+                const inc = (snaps[0].exists() && snaps[0].data().incenSettings) || {};
+                const nomIn = !!inc.nomInSales, feeUnit = Number(inc.nominationFee) || 0;
+                const inRange = d => !!d && d >= start && d <= end;
+                const rows = [];
+                snaps.slice(1).forEach(sn => {
+                    if (!sn.exists()) return;
+                    const d = sn.data();
+                    (d.salesData || []).forEach(i => {
+                        if (!i || !inRange(i.date) || i.type === '인센지급') return;
+                        if (i.type === '기타지출') {   // 계좌지출
+                            const amt = Number(i.price) || 0;
+                            if (use('exp') && i.payType === '계좌' && amt > 0) rows.push({ kind: 'exp', src: `${col}:${i.id}`, date: i.date, desc: [i.category, (i.note || '').trim()].filter(Boolean).join(' ') || '계좌지출', amount: amt });
+                            return;
+                        }
+                        if (!use('sale')) return;
+                        const base = (i.note || '').trim() || '계좌입금';
+                        const add = (suffix, amt, desc) => { amt = Number(amt) || 0; if (amt > 0) rows.push({ kind: 'sale', src: `${col}:${i.id}${suffix}`, date: i.date, desc, amount: amt }); };
+                        if (sbPayCat(i.payMethod) === '계좌') add('', i.price, base);
+                        if (i.pay2 && sbPayCat(i.pay2.method) === '계좌') add(':p2', i.pay2.amount, base);
+                        if (i.sleep && sbPayCat(i.sleep.method) === '계좌') add(':sl', i.sleep.amount, base);
+                        if (nomIn) add(':nm', sbNomAcct(i, feeUnit), base + ' (지명비)');
+                    });
+                    if (use('dep')) (d.acctDeposits || []).forEach(x => {
+                        const amt = Number(x.price) || 0;
+                        if (x && inRange(x.date) && amt > 0) rows.push({ kind: 'dep', src: `${col}:d${x.id}`, date: x.date, desc: [x.category, (x.note || '').trim()].filter(Boolean).join(' ') || '계좌입금', amount: amt });
+                    });
+                    if (use('col')) (d.dailyClose || []).forEach(x => {
+                        const amt = Number(x && x.accountCollect) || 0;
+                        if (x && inRange(x.date) && amt > 0) rows.push({ kind: 'col', src: `${col}:c${x.date}`, date: x.date, desc: '계좌수금', amount: amt });
+                    });
+                });
+                const order = { sale: 0, dep: 1, exp: 2, col: 3 };
+                rows.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.src.localeCompare(b.src));
+                const have = new Set(transactions.map(t => t.src).filter(Boolean));
+                const manual = new Set(transactions.map(t => [t.date, (t.description || '').trim(), Number(t.amount)].join('|')));
+                rows.forEach(r => { r.done = have.has(r.src); r.dup = !r.done && manual.has([r.date, r.desc, r.amount].join('|')); r.checked = !r.done && !r.dup; });
+                sbRows = rows; sbRender();
+            } catch (e) {
+                console.warn(e);
+                showToast(e && e.code === 'permission-denied' ? '매출장부 데이터를 읽을 권한이 없습니다. (Firebase 규칙 확인 필요)' : '불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', 'error');
+            } finally { btn.disabled = false; btn.textContent = '불러오기'; }
+        };
+        window.sbApply = function() {
+            if (guardEdit()) return;
+            const picks = sbRows.filter(r => r.checked && !r.done);
+            const category = document.getElementById('sbTab').value, accountId = document.getElementById('sbAcct').value, toAcct = document.getElementById('sbToAcct').value;
+            if (!picks.length) { showToast('추가할 내역을 선택해 주세요.', 'info'); return; }
+            if (!accountId) { showToast('매장 계좌를 선택해 주세요.', 'error'); return; }
+            const typeOf = k => document.getElementById(SB_KINDS[k].sel).value;
+            const effOf = k => { const t = (txTypesMap[category] || []).find(x => x.id === typeOf(k)); return t ? t.effect : ''; };
+            const tabName = (tabs.find(t => t.key === category) || {}).name || '';
+            for (const k of Object.keys(SB_KINDS)) {
+                if (!picks.some(r => r.kind === k)) continue;
+                if (!typeOf(k)) { showToast(`'${tabName}' 장부에 ${SB_KINDS[k].label}에 쓸 구분이 없습니다.`, 'error'); return; }
+                if (k === 'col' && effOf(k) === 'TRANSFER' && (!toAcct || toAcct === accountId)) { showToast('계좌수금을 이동으로 넣으려면 매장 계좌와 다른 받는 계좌를 골라 주세요.', 'error'); return; }
+            }
+            const sumOf = out => picks.filter(r => SB_KINDS[r.kind].out === out).reduce((t, r) => t + r.amount, 0);
+            if (!confirm(`${picks.length}건을 '${tabName}' 장부에 추가할까요?\n\n입금 ${formatKRW(sumOf(false))}\n출금 ${formatKRW(sumOf(true))}`)) return;
+            const types = {}; Object.keys(SB_KINDS).forEach(k => { types[SB_KINDS[k].sel] = typeOf(k); });
+            try { localStorage.setItem(SB_LS, JSON.stringify({ store: document.getElementById('sbStore').value, tab: category, acct: accountId, toAcct, types })); } catch (e) {}
+            const base = Date.now();
+            picks.forEach((r, i) => {
+                const transfer = effOf(r.kind) === 'TRANSFER';
+                transactions.push({ id: 'tx_' + base + '_' + i + Math.random().toString(36).slice(2, 5), category, type: typeOf(r.kind), date: r.date, accountId, toAccountId: transfer ? toAcct : null, description: r.desc, amount: r.amount, src: r.src, originalIndex: transactions.length + 1 });
+            });
+            saveTransactions();
+            initSummaryYearOptions(); initFilterYearOptions(); renderApp();
+            closeModal('salesImportModal');
+            showToast(`${picks.length}건을 추가했습니다.`);
+        };
 
         window.exportToExcel = function() {
             try {
