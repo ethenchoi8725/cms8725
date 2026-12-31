@@ -1,7 +1,7 @@
 // 통합 자금 관리 - 서비스 워커 (ver.21)
 // 항상 최신 파일을 먼저 받아오고, 인터넷이 끊겼을 때만 저장된 파일을 보여줍니다.
 // (Firebase 등 다른 사이트 요청은 건드리지 않습니다)
-const CACHE = 'fund-cache-v23';
+const CACHE = 'fund-cache-v24';
 const FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg'];
 
 self.addEventListener('install', e => {
