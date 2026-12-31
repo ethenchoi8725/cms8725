@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.24</title>
+    <title>통합 자금 관리 ver.25</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -253,7 +253,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.24</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.25</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -554,6 +554,7 @@
                                 <th onclick="handleSort('description')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>항목 / 적요</span><span id="sortIcon-description" class="text-slate-400">↕</span></div></th>
                                 <th onclick="handleSort('accountId')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center gap-1"><span>결제/입출금 계좌</span><span id="sortIcon-accountId" class="text-slate-400">↕</span></div></th>
                                 <th onclick="handleSort('amount')" class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors select-none"><div class="flex items-center justify-end gap-1"><span>금액</span><span id="sortIcon-amount" class="text-slate-400">↕</span></div></th>
+                                <th class="py-3 px-4 text-right" title="해당 거래까지 반영한 이 계좌의 잔액 (전체 순번 순서 기준)">잔액</th>
                                 <th class="py-3 px-4 text-center">관리</th>
                             </tr>
                         </thead>
@@ -3168,7 +3169,7 @@
             showToast(`${good.length}건을 추가했습니다.`);
         }
 
-        // ===== 매출장부(도담·팜팜)의 계좌 내역 가져오기 (ver.24) =====
+        // ===== 매출장부(도담·팜팜)의 계좌 내역 가져오기 (ver.25) =====
         // 통합 매출장부는 별도 Firebase(dodam8725)에 저장되므로, 읽기 전용으로 연결해 월별 문서(컬렉션/m_YYYY-MM)만 읽어옵니다.
         const SALESBOOK_CFG = { apiKey: "AIzaSyDE2sKZRyVMFIWnnvxb2QU0_QoB_HFgoaY", authDomain: "dodam8725.firebaseapp.com", projectId: "dodam8725", storageBucket: "dodam8725.firebasestorage.app", messagingSenderId: "227758659443", appId: "1:227758659443:web:280107f08cf2cdb4cf9706" };
         const SB_LS = 'store_app_salesimport_v1';
@@ -3573,6 +3574,25 @@
             document.getElementById('emptyHint').textContent = activeCount ? '기간·구분·검색어를 바꾸거나, 다른 장부 탭에 내역이 있는지 확인해 보세요.' : "상단의 '거래 입력' 버튼을 눌러 새 항목을 등록해보세요.";
             document.getElementById('emptyResetBtn').style.display = activeCount ? '' : 'none';
 
+            // 거래 시점 잔액: 계좌 상세 화면과 같은 방식(모든 장부 공통 순번 순서)으로 누적합니다.
+            const balAfter = {};
+            {
+                const run = {};
+                accounts.forEach(a => { run[a.id] = Number(a.initialBalance) || 0; });
+                transactions.slice().sort((a, b) => (a.originalIndex || 0) - (b.originalIndex || 0)).forEach(tx => {
+                    const amt = Number(tx.amount) || 0;
+                    const eff = getTxTypeEffect(tx.type, tx.category || 'ledger');
+                    if (eff === 'TRANSFER') {
+                        if (run[tx.accountId] !== undefined) run[tx.accountId] -= amt;
+                        if (tx.toAccountId && run[tx.toAccountId] !== undefined) run[tx.toAccountId] += amt;
+                    } else if (run[tx.accountId] !== undefined) {
+                        run[tx.accountId] += eff === 'INCOME' ? amt : -amt;
+                    }
+                    balAfter[tx.id] = { from: run[tx.accountId], to: tx.toAccountId ? run[tx.toAccountId] : undefined };
+                });
+            }
+            const balCell = (v, cls) => v === undefined || v === null || isNaN(v) ? '<span class="text-slate-300">-</span>' : `<span class="${v < 0 ? 'text-rose-600' : cls}">${formatKRW(v)}</span>`;
+
             if (filtered.length === 0) {
                 emptyState.classList.remove('hidden');
             } else {
@@ -3600,6 +3620,7 @@
                         <td class="py-3 px-4 font-medium text-slate-800">${hl(tx.description)}</td>
                         <td class="py-3 px-4 text-slate-600">${hl(accDisplayStr)}</td>
                         <td class="py-3 px-4 text-right font-bold ${effect === 'INCOME' ? 'text-emerald-600' : effect === 'EXPENSE' ? 'text-rose-600' : 'text-sky-700'}">${hl(formatKRW(Number(tx.amount)))}</td>
+                        <td class="py-3 px-4 text-right font-semibold whitespace-nowrap">${balCell((balAfter[tx.id] || {}).from, 'text-slate-700')}${effect === 'TRANSFER' ? `<div class="text-[11px] font-medium leading-tight" title="받는 계좌 잔액">➔ ${balCell((balAfter[tx.id] || {}).to, 'text-slate-500')}</div>` : ''}</td>
                         <td class="py-3 px-4 text-center">
                             <button onclick="openEditTransactionModal('${tx.id}')" class="p-1 text-slate-400 hover:text-indigo-600 transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                             <button onclick="deleteTransaction('${tx.id}')" class="p-1 text-slate-400 hover:text-rose-600 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
