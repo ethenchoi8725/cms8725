@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.28</title>
+    <title>통합 자금 관리 ver.29</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -259,7 +259,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.28</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.29</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -3918,8 +3918,8 @@ return { rows, n };
             const expenseData = [];
 
             for (let i = 5; i >= 0; i--) {
-                const d = new Date();
-                d.setMonth(d.getMonth() - i);
+                const now = new Date();
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
                 const year = d.getFullYear();
                 const month = String(d.getMonth() + 1).padStart(2, '0');
                 const ym = `${year}-${month}`;
