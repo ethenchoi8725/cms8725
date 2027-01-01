@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.31</title>
+    <title>통합 자금 관리 ver.32</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -263,7 +263,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.31</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.32</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -3808,20 +3808,12 @@ return { rows, n };
             tbody.innerHTML = '';
             updateSortIcons();
 
-            // 이 장부에서 쓰는 계좌가 들어간 다른 장부의 '이동' 거래만 회색 줄로 함께 표시
+            // 다른 장부의 '이동' 거래는 후보로만 넣고, 아래 필터 적용 뒤 '화면에 보이는 내 거래'의 계좌·기간과 맞는 것만 남깁니다.
             const showOthers = getShowOthers();
-            const usedAcc = new Set();
-            transactions.forEach(tx => {
-                if ((tx.category || 'ledger') !== currentTab) return;
-                if (tx.accountId) usedAcc.add(tx.accountId);
-                if (tx.toAccountId) usedAcc.add(tx.toAccountId);
-            });
             const isOtherTx = tx => (tx.category || 'ledger') !== currentTab;
             let filtered = transactions.filter(tx => {
                 if (!isOtherTx(tx)) return true;
-                if (!showOthers) return false;
-                const eff = getTxTypeEffect(tx.type, tx.category || 'ledger');
-                return eff === 'TRANSFER' && (usedAcc.has(tx.accountId) || (tx.toAccountId && usedAcc.has(tx.toAccountId)));
+                return showOthers && getTxTypeEffect(tx.type, tx.category || 'ledger') === 'TRANSFER';
             });
             updateOtherToggleBtn();
 
@@ -3842,6 +3834,23 @@ return { rows, n };
                 }
                 return true;
             });
+
+            {
+                const vis = filtered.filter(tx => !isOtherTx(tx));
+                const usedAcc = new Set();
+                let minD = '', maxD = '';
+                vis.forEach(tx => {
+                    if (tx.accountId) usedAcc.add(tx.accountId);
+                    if (getTxTypeEffect(tx.type, tx.category || 'ledger') === 'TRANSFER' && tx.toAccountId) usedAcc.add(tx.toAccountId);
+                    if (tx.date) { if (!minD || tx.date < minD) minD = tx.date; if (!maxD || tx.date > maxD) maxD = tx.date; }
+                });
+                filtered = filtered.filter(tx => {
+                    if (!isOtherTx(tx)) return true;
+                    if (!vis.length) return false;
+                    if (tx.date < minD || tx.date > maxD) return false;
+                    return usedAcc.has(tx.accountId) || (tx.toAccountId && usedAcc.has(tx.toAccountId));
+                });
+            }
 
             if (currentSort.column) {
                 filtered.sort((a, b) => {
