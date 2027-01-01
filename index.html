@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.30</title>
+    <title>통합 자금 관리 ver.31</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -263,7 +263,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.30</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.31</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -554,7 +554,7 @@
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50">
                     <div id="txSummaryBar" class="flex-1 min-w-0 px-5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
                     <div class="flex items-center gap-1.5 pr-4 shrink-0">
-                        <button type="button" id="otherToggleBtn" onclick="toggleShowOthers()" class="w-36 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="같은 계좌에 영향을 준 다른 장부의 거래를 회색 줄로 함께 표시합니다"></button>
+                        <button type="button" id="otherToggleBtn" onclick="toggleShowOthers()" class="w-36 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="같은 계좌가 들어간 다른 장부의 이동(이체) 거래를 회색 줄로 함께 표시합니다"></button>
                         <button type="button" id="colLockBtn" onclick="toggleColLock()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap"></button>
                         <button type="button" id="colResetBtn" onclick="resetColWidths()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap">열 너비 초기화</button>
                     </div>
@@ -3808,7 +3808,7 @@ return { rows, n };
             tbody.innerHTML = '';
             updateSortIcons();
 
-            // 이 장부에서 쓰는 계좌 → 같은 계좌에 영향을 준 다른 장부 거래도 회색 줄로 함께 표시
+            // 이 장부에서 쓰는 계좌가 들어간 다른 장부의 '이동' 거래만 회색 줄로 함께 표시
             const showOthers = getShowOthers();
             const usedAcc = new Set();
             transactions.forEach(tx => {
@@ -3821,7 +3821,7 @@ return { rows, n };
                 if (!isOtherTx(tx)) return true;
                 if (!showOthers) return false;
                 const eff = getTxTypeEffect(tx.type, tx.category || 'ledger');
-                return usedAcc.has(tx.accountId) || (eff === 'TRANSFER' && tx.toAccountId && usedAcc.has(tx.toAccountId));
+                return eff === 'TRANSFER' && (usedAcc.has(tx.accountId) || (tx.toAccountId && usedAcc.has(tx.toAccountId)));
             });
             updateOtherToggleBtn();
 
@@ -3882,7 +3882,7 @@ return { rows, n };
                 `<span>매입 <b class="text-rose-600">${formatKRW(sumExp)}</b></span>` +
                 `<span>차액 <b class="${sumInc - sumExp >= 0 ? 'text-slate-800' : 'text-rose-600'}">${formatKRW(sumInc - sumExp)}</b></span>` +
                 (cntTr ? `<span class="text-slate-400">이동 ${cntTr}건은 합계 제외</span>` : '') +
-                (otherCnt ? `<span class="text-slate-400">다른 장부 ${otherCnt}건(회색)은 합계 제외</span>` : '') +
+                (otherCnt ? `<span class="text-slate-400">다른 장부 이동 ${otherCnt}건(회색)은 합계 제외</span>` : '') +
                 (activeCount ? '<span class="text-indigo-600 font-medium">필터 적용 중</span>' : '');
             document.getElementById('emptyTitle').textContent = activeCount ? '선택한 조건에 맞는 내역이 없습니다.' : '등록된 내역이 없습니다.';
             document.getElementById('emptyHint').textContent = activeCount ? '기간·구분·검색어를 바꾸거나, 다른 장부 탭에 내역이 있는지 확인해 보세요.' : "상단의 '거래 입력' 버튼을 눌러 새 항목을 등록해보세요.";
