@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.32</title>
+    <title>통합 자금 관리 ver.33</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -263,7 +263,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.32</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.33</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -554,9 +554,10 @@
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50">
                     <div id="txSummaryBar" class="flex-1 min-w-0 px-5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
                     <div class="flex items-center gap-1.5 pr-4 shrink-0">
-                        <button type="button" id="otherToggleBtn" onclick="toggleShowOthers()" class="w-36 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="같은 계좌가 들어간 다른 장부의 이동(이체) 거래를 회색 줄로 함께 표시합니다"></button>
-                        <button type="button" id="colLockBtn" onclick="toggleColLock()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap"></button>
-                        <button type="button" id="colResetBtn" onclick="resetColWidths()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap">열 너비 초기화</button>
+                        <button type="button" id="linkedAcctBtn" onclick="openLinkedAcctModal()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="이 장부에 연결할 계좌를 지정합니다. 다른 장부에서 작성한 이동 거래 중 연결 계좌가 들어간 것이 회색 줄로 표시됩니다">연결 계좌 설정</button>
+                        <button type="button" id="otherToggleBtn" onclick="toggleShowOthers()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="이 장부의 연결 계좌가 들어간 다른 장부의 이동(이체) 거래를 회색 줄로 함께 표시합니다"></button>
+                        <button type="button" id="colLockBtn" onclick="toggleColLock()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap"></button>
+                        <button type="button" id="colResetBtn" onclick="resetColWidths()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap">열 너비 초기화</button>
                     </div>
                 </div>
                 <div class="overflow-x-auto">
@@ -820,6 +821,20 @@
     </div>
 
     <!-- MODAL 4: Custom Confirm Modal for Transaction Type -->
+    <div id="linkedAcctModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 shrink-0">
+                <h3 id="linkedAcctTitle" class="font-bold text-slate-800 text-base">연결 계좌 설정</h3>
+                <p class="text-xs text-slate-500 mt-1">이 장부에 연결할 계좌를 고르세요. 다른 장부에서 작성한 이동 거래 중 연결 계좌가 들어간 것만 이 장부에 회색 줄로 보입니다.</p>
+            </div>
+            <div id="linkedAcctList" class="p-4 space-y-2 overflow-y-auto flex-1"></div>
+            <div class="px-6 py-4 border-t border-slate-100 grid grid-cols-2 gap-3 shrink-0">
+                <button type="button" onclick="closeModal('linkedAcctModal')" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl">취소</button>
+                <button type="button" onclick="saveLinkedAccts()" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl">저장</button>
+            </div>
+        </div>
+    </div>
+
     <div id="txTypeConfirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden transform transition-all p-6 text-center space-y-4">
             <div class="inline-flex p-3 bg-indigo-50 text-indigo-600 rounded-full mb-1"><i data-lucide="help-circle" class="w-6 h-6"></i></div>
@@ -3781,6 +3796,30 @@ return { rows, n };
         }
 
 
+
+        // ===== 장부별 연결 계좌 (ver.33) =====
+        window.openLinkedAcctModal = function() {
+            if (guardEdit()) return;
+            const tab = tabs.find(t => t.key === currentTab); if (!tab) return;
+            const linked = new Set(tab.linkedAccounts || []);
+            document.getElementById('linkedAcctTitle').textContent = `연결 계좌 설정 · ${tab.name}`;
+            document.getElementById('linkedAcctList').innerHTML = accounts.length ? accounts.map(a => `
+                <label class="flex items-center gap-3 px-3 py-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" class="linked-acct-chk rounded border-slate-300 text-indigo-600" value="${escapeHtml(a.id)}" ${linked.has(a.id) ? 'checked' : ''}>
+                    <span class="text-sm font-medium text-slate-700">${escapeHtml(a.name)}</span>
+                </label>`).join('') : '<div class="text-xs text-slate-400 text-center py-4">등록된 계좌가 없습니다.</div>';
+            openModal('linkedAcctModal');
+        };
+        window.saveLinkedAccts = function() {
+            if (guardEdit()) return;
+            const tab = tabs.find(t => t.key === currentTab); if (!tab) return;
+            tab.linkedAccounts = Array.from(document.querySelectorAll('.linked-acct-chk:checked')).map(c => c.value);
+            saveTabs();
+            closeModal('linkedAcctModal');
+            renderTransactionList();
+            showToast(`'${tab.name}' 연결 계좌를 저장했습니다.`);
+        };
+
         // ===== 다른 장부 거래 함께 보기 (ver.30) =====
         const SHOWOTHER_KEY = 'store_app_showother_v1';
         function getShowOthers() { try { return localStorage.getItem(SHOWOTHER_KEY) !== '0'; } catch (e) { return true; } }
@@ -3808,7 +3847,7 @@ return { rows, n };
             tbody.innerHTML = '';
             updateSortIcons();
 
-            // 다른 장부의 '이동' 거래는 후보로만 넣고, 아래 필터 적용 뒤 '화면에 보이는 내 거래'의 계좌·기간과 맞는 것만 남깁니다.
+            // 다른 장부의 '이동' 거래는 후보로만 넣고, 아래에서 이 장부의 연결 계좌와 맞는 것만 남깁니다.
             const showOthers = getShowOthers();
             const isOtherTx = tx => (tx.category || 'ledger') !== currentTab;
             let filtered = transactions.filter(tx => {
@@ -3836,19 +3875,12 @@ return { rows, n };
             });
 
             {
-                const vis = filtered.filter(tx => !isOtherTx(tx));
-                const usedAcc = new Set();
-                let minD = '', maxD = '';
-                vis.forEach(tx => {
-                    if (tx.accountId) usedAcc.add(tx.accountId);
-                    if (getTxTypeEffect(tx.type, tx.category || 'ledger') === 'TRANSFER' && tx.toAccountId) usedAcc.add(tx.toAccountId);
-                    if (tx.date) { if (!minD || tx.date < minD) minD = tx.date; if (!maxD || tx.date > maxD) maxD = tx.date; }
-                });
+                // 다른 장부의 '이동' 거래는 이 장부에 연결된 계좌가 출금·입금 어느 쪽에든 들어 있을 때만 남깁니다.
+                const curTab = tabs.find(t => t.key === currentTab) || {};
+                const linkedSet = new Set(curTab.linkedAccounts || []);
                 filtered = filtered.filter(tx => {
                     if (!isOtherTx(tx)) return true;
-                    if (!vis.length) return false;
-                    if (tx.date < minD || tx.date > maxD) return false;
-                    return usedAcc.has(tx.accountId) || (tx.toAccountId && usedAcc.has(tx.toAccountId));
+                    return linkedSet.has(tx.accountId) || (tx.toAccountId && linkedSet.has(tx.toAccountId));
                 });
             }
 
