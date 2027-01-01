@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.29</title>
+    <title>통합 자금 관리 ver.30</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -21,6 +21,10 @@
         #txTable .col-rz::after { content:''; position:absolute; right:2px; top:0; bottom:0; width:2px; border-radius:2px; background:#c7d2fe; }
         #txTable .col-rz:hover::after, #txTable .col-rz.active::after { background:#6366f1; }
         #txTable.cols-locked .col-rz { display:none; }
+
+        #transactionTableBody tr.other-ledger-row { background: rgba(148,163,184,0.10); color: #7d879c; }
+        #transactionTableBody tr.other-ledger-row td { color: inherit; }
+        #transactionTableBody tr.other-ledger-row .other-tag { display:inline-block; margin-right:6px; padding:1px 6px; border-radius:6px; font-size:10px; font-weight:600; background:rgba(99,102,241,0.18); color:#818cf8; }
 </style>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -259,7 +263,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.29</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.30</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -550,6 +554,7 @@
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50">
                     <div id="txSummaryBar" class="flex-1 min-w-0 px-5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
                     <div class="flex items-center gap-1.5 pr-4 shrink-0">
+                        <button type="button" id="otherToggleBtn" onclick="toggleShowOthers()" class="w-36 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="같은 계좌에 영향을 준 다른 장부의 거래를 회색 줄로 함께 표시합니다"></button>
                         <button type="button" id="colLockBtn" onclick="toggleColLock()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap"></button>
                         <button type="button" id="colResetBtn" onclick="resetColWidths()" class="w-28 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap">열 너비 초기화</button>
                     </div>
@@ -3775,6 +3780,22 @@ return { rows, n };
             });
         }
 
+
+        // ===== 다른 장부 거래 함께 보기 (ver.30) =====
+        const SHOWOTHER_KEY = 'store_app_showother_v1';
+        function getShowOthers() { try { return localStorage.getItem(SHOWOTHER_KEY) !== '0'; } catch (e) { return true; } }
+        function updateOtherToggleBtn() {
+            const b = document.getElementById('otherToggleBtn'); if (!b) return;
+            const on = getShowOthers();
+            b.textContent = on ? '다른 장부 거래 ✔ 보기' : '다른 장부 거래 숨김';
+            b.className = b.className.replace(/ ?(bg-indigo-600|text-white|border-indigo-600)/g, '');
+            if (on) b.className += ' bg-indigo-600 text-white border-indigo-600';
+        }
+        window.toggleShowOthers = function() {
+            try { localStorage.setItem(SHOWOTHER_KEY, getShowOthers() ? '0' : '1'); } catch (e) {}
+            renderTransactionList();
+        };
+
         function renderTransactionList() {
             const typeFilter = document.getElementById('filterType').value;
             const accountFilter = document.getElementById('filterAccount').value;
@@ -3787,7 +3808,22 @@ return { rows, n };
             tbody.innerHTML = '';
             updateSortIcons();
 
-            let filtered = transactions.filter(tx => (tx.category || 'ledger') === currentTab);
+            // 이 장부에서 쓰는 계좌 → 같은 계좌에 영향을 준 다른 장부 거래도 회색 줄로 함께 표시
+            const showOthers = getShowOthers();
+            const usedAcc = new Set();
+            transactions.forEach(tx => {
+                if ((tx.category || 'ledger') !== currentTab) return;
+                if (tx.accountId) usedAcc.add(tx.accountId);
+                if (tx.toAccountId) usedAcc.add(tx.toAccountId);
+            });
+            const isOtherTx = tx => (tx.category || 'ledger') !== currentTab;
+            let filtered = transactions.filter(tx => {
+                if (!isOtherTx(tx)) return true;
+                if (!showOthers) return false;
+                const eff = getTxTypeEffect(tx.type, tx.category || 'ledger');
+                return usedAcc.has(tx.accountId) || (eff === 'TRANSFER' && tx.toAccountId && usedAcc.has(tx.toAccountId));
+            });
+            updateOtherToggleBtn();
 
             filtered = filtered.filter(tx => {
                 const effect = getTxTypeEffect(tx.type, tx.category || 'ledger');
@@ -3833,17 +3869,20 @@ return { rows, n };
             const activeCount = (typeFilter !== 'ALL') + (accountFilter !== 'ALL') + (dateFilterMode !== 'ALL') + (searchFilter ? 1 : 0);
             updateFilterBadge(activeCount);
             let sumInc = 0, sumExp = 0, cntTr = 0;
-            filtered.forEach(tx => {
+            const ownRows = filtered.filter(tx => !isOtherTx(tx));
+            const otherCnt = filtered.length - ownRows.length;
+            ownRows.forEach(tx => {
                 const e = getTxTypeEffect(tx.type, tx.category || 'ledger');
                 const amt = Number(tx.amount) || 0;
                 if (e === 'INCOME') sumInc += amt; else if (e === 'EXPENSE') sumExp += amt; else cntTr++;
             });
             document.getElementById('txSummaryBar').innerHTML =
-                `<span class="font-bold text-slate-800">${filtered.length}건</span>` +
+                `<span class="font-bold text-slate-800">${ownRows.length}건</span>` +
                 `<span>매출 <b class="text-emerald-600">${formatKRW(sumInc)}</b></span>` +
                 `<span>매입 <b class="text-rose-600">${formatKRW(sumExp)}</b></span>` +
                 `<span>차액 <b class="${sumInc - sumExp >= 0 ? 'text-slate-800' : 'text-rose-600'}">${formatKRW(sumInc - sumExp)}</b></span>` +
                 (cntTr ? `<span class="text-slate-400">이동 ${cntTr}건은 합계 제외</span>` : '') +
+                (otherCnt ? `<span class="text-slate-400">다른 장부 ${otherCnt}건(회색)은 합계 제외</span>` : '') +
                 (activeCount ? '<span class="text-indigo-600 font-medium">필터 적용 중</span>' : '');
             document.getElementById('emptyTitle').textContent = activeCount ? '선택한 조건에 맞는 내역이 없습니다.' : '등록된 내역이 없습니다.';
             document.getElementById('emptyHint').textContent = activeCount ? '기간·구분·검색어를 바꾸거나, 다른 장부 탭에 내역이 있는지 확인해 보세요.' : "상단의 '거래 입력' 버튼을 눌러 새 항목을 등록해보세요.";
@@ -3884,6 +3923,24 @@ return { rows, n };
                     else if (effect === 'TRANSFER') badgeColor = 'bg-sky-100 text-sky-800';
 
                     const tr = document.createElement('tr');
+                    if (isOtherTx(tx)) {
+                        const tabNm = (tabs.find(t => t.key === catKey) || {}).name || '다른 장부';
+                        tr.className = "other-ledger-row";
+                        tr.title = '다른 장부의 거래입니다. 수정·삭제는 원래 장부에서 하세요.';
+                        tr.innerHTML = `
+                        <td class="py-3 px-4"></td>
+                        <td class="py-3 px-2"></td>
+                        <td class="py-3 px-2 text-center text-xs font-bold">${tx.originalIndex}</td>
+                        <td class="py-3 px-2 font-medium whitespace-nowrap">${shortDate(tx.date)}</td>
+                        <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${badgeColor}" style="opacity:.75">${escapeHtml(typeName)}</span></td>
+                        <td class="py-3 px-4 font-medium break-words"><span class="other-tag">${escapeHtml(tabNm)}</span>${escapeHtml(tx.description)}</td>
+                        <td class="py-3 px-4 break-words">${escapeHtml(accDisplayStr)}</td>
+                        <td class="py-3 px-4 text-right font-bold">${formatKRW(Number(tx.amount))}</td>
+                        <td class="py-3 px-4 text-right font-semibold whitespace-nowrap">${balCell((balAfter[tx.id] || {}).from, 'text-slate-500')}${effect === 'TRANSFER' ? `<div class="text-[11px] font-medium leading-tight">➔ ${balCell((balAfter[tx.id] || {}).to, 'text-slate-500')}</div>` : ''}</td>
+                        <td class="py-3 px-4"></td>`;
+                        tbody.appendChild(tr);
+                        return;
+                    }
                     tr.className = "hover:bg-slate-50/80 transition-colors";
                     tr.dataset.id = tx.id;
                     tr.innerHTML = `
@@ -4452,7 +4509,7 @@ return { rows, n };
         };
 
         function reorderLedgerRow(movingId, targetId, after) {
-            const ids = Array.from(document.querySelectorAll('#transactionTableBody tr')).map(r => r.dataset.id);
+            const ids = Array.from(document.querySelectorAll('#transactionTableBody tr')).map(r => r.dataset.id).filter(Boolean);
             const from = ids.indexOf(movingId);
             if (from < 0 || movingId === targetId) return;
             ids.splice(from, 1);
