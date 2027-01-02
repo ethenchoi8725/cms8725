@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>통합 자금 관리 ver.33</title>
+    <title>통합 자금 관리 ver.36</title>
     <meta name="theme-color" content="#4f46e5">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -263,7 +263,7 @@
                         <i data-lucide="store" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.33</span></h1>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">통합 자금 관리 시스템 <span id="appVersion" class="ml-1 align-middle px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md" title="현재 버전 (파일 이름과 같습니다)">ver.36</span></h1>
                         <p class="text-xs text-slate-500 mt-1">매입/매출/계좌관리<span id="lastSavedText" class="text-slate-400"></span></p>
                     </div>
                 </div>
@@ -554,8 +554,7 @@
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50">
                     <div id="txSummaryBar" class="flex-1 min-w-0 px-5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
                     <div class="flex items-center gap-1.5 pr-4 shrink-0">
-                        <button type="button" id="linkedAcctBtn" onclick="openLinkedAcctModal()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="이 장부에 연결할 계좌를 지정합니다. 다른 장부에서 작성한 이동 거래 중 연결 계좌가 들어간 것이 회색 줄로 표시됩니다">연결 계좌 설정</button>
-                        <button type="button" id="otherToggleBtn" onclick="toggleShowOthers()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="이 장부의 연결 계좌가 들어간 다른 장부의 이동(이체) 거래를 회색 줄로 함께 표시합니다"></button>
+                        <button type="button" id="linkedAcctBtn" onclick="openLinkedAcctModal()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap" title="이 장부와 연결된 계좌(1:1)를 확인·변경합니다">장부 계좌 설정</button>
                         <button type="button" id="colLockBtn" onclick="toggleColLock()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap"></button>
                         <button type="button" id="colResetBtn" onclick="resetColWidths()" class="w-32 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-center whitespace-nowrap">열 너비 초기화</button>
                     </div>
@@ -654,10 +653,11 @@
             </div>
             <form id="transactionForm" onsubmit="handleSaveTransaction(event)" class="p-6 space-y-4 overflow-y-auto flex-1">
                 <input type="hidden" id="editingTxId" value="">
-                <div>
+                <div id="modalCategoryPicker" style="display:none">
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">작성할 리스트 선택</label>
                     <div id="modalTargetCategoryContainer" class="grid gap-1.5"></div>
                 </div>
+                <div id="txLedgerHint" class="text-[11px] text-slate-500 text-right" style="margin-bottom:-6px"></div>
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <div class="flex items-center gap-2">
@@ -685,13 +685,13 @@
                         </div>
                         <div id="normalAccountWrapper" class="min-w-0">
                             <label for="txAccount" class="block text-xs font-semibold text-slate-600 mb-1">입출금 계좌</label>
-                            <select id="txAccount" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                            <select id="txAccount" onchange="onModalAccountChange('txAccount')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
                         </div>
                     </div>
                     <div id="transferAccountWrapper" class="hidden grid grid-cols-2 gap-3">
                         <div>
                             <label for="txFromAccount" class="block text-xs font-semibold text-slate-600 mb-1">출금 계좌 (-)</label>
-                            <select id="txFromAccount" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                            <select id="txFromAccount" onchange="onModalAccountChange('txFromAccount')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
                         </div>
                         <div>
                             <label for="txToAccount" class="block text-xs font-semibold text-slate-600 mb-1">입금 계좌 (+)</label>
@@ -740,6 +740,10 @@
                             <label for="accInitBalance" class="block text-xs font-medium text-slate-600 mb-1">초기 잔액 (원)</label>
                             <input type="text" id="accInitBalance" placeholder="0" oninput="formatInputNumber(this)" required class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
                         </div>
+                    </div>
+                    <div>
+                        <label for="accTabSelect" class="block text-xs font-medium text-slate-600 mb-1">연결할 장부 (계좌 1개당 장부 1개)</label>
+                        <select id="accTabSelect" class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></select>
                     </div>
                     <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition-colors shadow-sm">계좌 추가하기</button>
                 </form>
@@ -824,8 +828,8 @@
     <div id="linkedAcctModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 shrink-0">
-                <h3 id="linkedAcctTitle" class="font-bold text-slate-800 text-base">연결 계좌 설정</h3>
-                <p class="text-xs text-slate-500 mt-1">이 장부에 연결할 계좌를 고르세요. 다른 장부에서 작성한 이동 거래 중 연결 계좌가 들어간 것만 이 장부에 회색 줄로 보입니다.</p>
+                <h3 id="linkedAcctTitle" class="font-bold text-slate-800 text-base">장부 계좌 설정</h3>
+                <p class="text-xs text-slate-500 mt-1">이 장부와 연결할 계좌를 하나 고르세요. 이 장부에는 그 계좌의 입출금과 이동이 통장 내역처럼 모두 보입니다.</p>
             </div>
             <div id="linkedAcctList" class="p-4 space-y-2 overflow-y-auto flex-1"></div>
             <div class="px-6 py-4 border-t border-slate-100 grid grid-cols-2 gap-3 shrink-0">
@@ -894,8 +898,8 @@
                 </div>
                 <div id="sbPanelAcct" class="space-y-3">
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTab" onchange="sbFillTypes()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">매장 계좌</label><select id="sbAcct" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTab" onchange="sbTabChanged(false)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">매장 계좌</label><select id="sbAcct" onchange="sbAcctChanged(false)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">수금 받는 계좌 <span class="font-normal text-slate-400">(이동일 때)</span></label><select id="sbToAcct" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌 매출 구분</label><select id="sbTypeSale" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">계좌입금 구분</label><select id="sbTypeDep" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
@@ -911,8 +915,8 @@
                 </div>
                 <div id="sbPanelCash" class="space-y-3 hidden">
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTabC" onchange="sbFillTypesC()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">현금 계좌 <span class="font-normal text-slate-400">(현금함)</span></label><select id="sbAcctC" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">넣을 장부</label><select id="sbTabC" onchange="sbTabChanged(true)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">현금 계좌 <span class="font-normal text-slate-400">(현금함)</span></label><select id="sbAcctC" onchange="sbAcctChanged(true)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">현금 매출 구분 <span class="font-normal text-slate-400">(하루 합계)</span></label><select id="sbTypeCS" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">관리사 인센 구분 <span class="font-normal text-slate-400">(하루 합계)</span></label><select id="sbTypeInc" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"></select></div>
                 </div>
@@ -2173,17 +2177,22 @@
 
         window.addNewTransactionTab = function() {
             if (guardEdit()) return;
-            const name = prompt('새로운 거래내역 리스트(탭) 이름을 입력하세요:');
+            const name = prompt('새 장부 이름을 입력하세요. (같은 이름의 계좌가 함께 만들어집니다)');
             if (!name || !name.trim()) return;
 
             const newKey = 'tab_' + Date.now();
             const randomColor = availableColors[tabs.length % availableColors.length];
 
+            // 장부와 계좌는 1:1이므로, 같은 이름의 계좌(초기 잔액 0)를 함께 만듭니다.
+            const newAcc = { id: 'acc_' + Date.now(), name: (accounts.some(a => a.name.trim() === name.trim()) ? name.trim() + ' 계좌' : name.trim()), initialBalance: 0 };
+            accounts.push(newAcc);
+            saveAccounts();
             tabs.push({
                 key: newKey,
                 name: name.trim(),
                 reflect: true,
-                color: randomColor
+                color: randomColor,
+                accountId: newAcc.id
             });
 
             txTypesMap[newKey] = [
@@ -2208,7 +2217,11 @@
             const tab = tabs.find(t => t.key === tabKey);
             if (!tab) return;
 
-            if (confirm(`"${tab.name}" 리스트를 삭제하시겠습니까?`)) {
+            ensureTabAccounts();
+            const _own = transactions.filter(tx => (tx.category || 'ledger') === tabKey);
+            const _otherTabOf = id => { const t = tabs.find(x => x.accountId && x.accountId === id); return t ? t.key : null; };
+            const _shared = _own.filter(tx => getTxTypeEffect(tx.type, tx.category || 'ledger') === 'TRANSFER' && [tx.accountId, tx.toAccountId].some(id => { const k = _otherTabOf(id); return k && k !== tabKey; })).length;
+            if (confirm(`"${tab.name}" 장부를 삭제하시겠습니까?\n이 장부에 작성된 거래 ${_own.length}건이 삭제됩니다.` + (_shared ? `\n그중 다른 장부에도 보이는 이동 ${_shared}건이 포함되어, 다른 장부의 통장 내역과 계좌 잔액이 바뀝니다.` : '') + `\n(연결된 계좌는 삭제되지 않고 '장부 없음' 상태로 남습니다.)`)) {
                 tabs = tabs.filter(t => t.key !== tabKey);
                 transactions = transactions.filter(tx => (tx.category || 'ledger') !== tabKey);
                 delete txTypesMap[tabKey];
@@ -3366,6 +3379,20 @@ return { rows, n };
             return { cash, incen, cashExp };
         }
         function sbPrefs() { try { return JSON.parse(localStorage.getItem(SB_LS) || '{}'); } catch (e) { return {}; } }
+        // 장부와 계좌는 1:1: 한쪽을 바꾸면 다른 쪽이 짝에 맞게 바뀝니다.
+        window.sbTabChanged = function(cash) {
+            ensureTabAccounts();
+            const tabSel = document.getElementById(cash ? 'sbTabC' : 'sbTab'), accSel = document.getElementById(cash ? 'sbAcctC' : 'sbAcct');
+            const a = tabAcctOf(tabSel.value);
+            if (a && [...accSel.options].some(o => o.value === a)) accSel.value = a;
+            if (cash) sbFillTypesC(); else sbFillTypes();
+        };
+        window.sbAcctChanged = function(cash) {
+            ensureTabAccounts();
+            const tabSel = document.getElementById(cash ? 'sbTabC' : 'sbTab'), accSel = document.getElementById(cash ? 'sbAcctC' : 'sbAcct');
+            const t = tabOfAcct(accSel.value);
+            if (t && t.key !== tabSel.value) { tabSel.value = t.key; if (cash) sbFillTypesC(); else sbFillTypes(); }
+        };
         window.openSalesImportModal = function() {
             if (guardEdit()) return;
             const p = sbPrefs();
@@ -3379,6 +3406,8 @@ return { rows, n };
             if (accounts.some(a => a.id === p.acct)) document.getElementById('sbAcct').value = p.acct;
             const cashLike = accounts.find(a => a.id !== document.getElementById('sbAcct').value && /현금|시재/.test(a.name)) || accounts.find(a => a.id !== document.getElementById('sbAcct').value);
             document.getElementById('sbToAcct').value = accounts.some(a => a.id === p.toAcct) && p.toAcct !== document.getElementById('sbAcct').value ? p.toAcct : (cashLike ? cashLike.id : '');
+            ensureTabAccounts();
+            { const a0 = tabAcctOf(ts.value); if (a0) document.getElementById('sbAcct').value = a0; }
             sbCatMap = p.cat || {}; sbFillTypes(p.types || {});
             const c = p.cash || {};
             const tsC = document.getElementById('sbTabC');
@@ -3387,6 +3416,7 @@ return { rows, n };
             document.getElementById('sbAcctC').innerHTML = opts;
             const cashAcc = accounts.find(a => /현금|시재/.test(a.name));
             document.getElementById('sbAcctC').value = accounts.some(a => a.id === c.acct) ? c.acct : (cashAcc ? cashAcc.id : (accounts[0] || {}).id);
+            { const a1 = tabAcctOf(tsC.value); if (a1) document.getElementById('sbAcctC').value = a1; }
             sbFillTypesC(c.types || {});
             sbMode = 'acct'; sbSetMode('acct');
             const today = ymd(new Date());
@@ -3562,6 +3592,8 @@ return { rows, n };
             const category = document.getElementById(cashMode ? 'sbTabC' : 'sbTab').value, accountId = document.getElementById(cashMode ? 'sbAcctC' : 'sbAcct').value, toAcct = document.getElementById('sbToAcct').value;
             if (!picks.length) { showToast('추가할 내역을 선택해 주세요.', 'info'); return; }
             if (!accountId) { showToast(cashMode ? '현금 계좌를 선택해 주세요.' : '매장 계좌를 선택해 주세요.', 'error'); return; }
+            ensureTabAccounts();
+            { const ta = tabAcctOf(category); if (ta && ta !== accountId) { showToast('선택한 장부와 계좌가 짝이 아닙니다. 장부 또는 계좌를 다시 골라 주세요.', 'error'); return; } }
             const tlist = txTypesMap[category] || [];
             const typeFor = r => {
                 if (r.kind === 'dep') { const m = sbCatMap[sbCatKey(r)]; if (m && m !== '__skip' && tlist.some(t => t.id === m)) return m; }
@@ -3666,7 +3698,7 @@ return { rows, n };
 
         function txAccDisplay(tx, effect) {
             if (effect === 'TRANSFER') {
-                return `${accountName(tx.accountId, '삭제')} ➔ ${accountName(tx.toAccountId, '삭제')}`;
+                return `${accountName(tx.accountId, '삭제')} → ${accountName(tx.toAccountId, '삭제')}`;
             }
             return accountName(tx.accountId);
         }
@@ -3797,42 +3829,82 @@ return { rows, n };
 
 
 
-        // ===== 장부별 연결 계좌 (ver.33) =====
+        // ===== 장부 ↔ 계좌 1:1 (ver.36) =====
+        // tab.accountId = 이 장부의 계좌. 없으면 거래 내용에서 자동으로 정합니다(화면용, 다음 저장 때 함께 저장됨).
+        function ensureTabAccounts() {
+            const accIds = new Set(accounts.map(a => a.id));
+            tabs.forEach(t => { if (t.accountId && !accIds.has(t.accountId)) t.accountId = null; });
+            const claimed = new Set(tabs.filter(t => t.accountId).map(t => t.accountId));
+            const need = tabs.filter(t => !t.accountId && t.accountId !== '');
+            if (!need.length) return;
+            const cand = [];
+            need.forEach(t => {
+                const cnt = {};
+                transactions.forEach(tx => { if ((tx.category || 'ledger') === t.key && accIds.has(tx.accountId)) cnt[tx.accountId] = (cnt[tx.accountId] || 0) + 1; });
+                (t.linkedAccounts || []).forEach(id => { if (accIds.has(id)) cnt[id] = (cnt[id] || 0) + 0.5; });
+                Object.entries(cnt).forEach(([id, n]) => cand.push({ t, id, n }));
+            });
+            cand.sort((x, y) => y.n - x.n);
+            cand.forEach(c => { if (!c.t.accountId && !claimed.has(c.id)) { c.t.accountId = c.id; claimed.add(c.id); } });
+        }
+        const tabAcctOf = key => { const t = tabs.find(x => x.key === key); return t && t.accountId ? t.accountId : null; };
+        const tabOfAcct = id => tabs.find(t => t.accountId && t.accountId === id) || null;
+        // 이 장부(통장 내역)에 보이는 거래: 이 장부에 작성한 것 + 이 장부 계좌가 출금·입금인 이동
+        function inPassbook(tx, tabKey, acctId) {
+            if ((tx.category || 'ledger') === tabKey) return true;
+            if (!acctId) return false;
+            return getTxTypeEffect(tx.type, tx.category || 'ledger') === 'TRANSFER' && (tx.accountId === acctId || tx.toAccountId === acctId);
+        }
+
         window.openLinkedAcctModal = function() {
             if (guardEdit()) return;
+            ensureTabAccounts();
             const tab = tabs.find(t => t.key === currentTab); if (!tab) return;
-            const linked = new Set(tab.linkedAccounts || []);
-            document.getElementById('linkedAcctTitle').textContent = `연결 계좌 설정 · ${tab.name}`;
+            const usedBy = {}; tabs.forEach(t => { if (t.accountId && t.key !== tab.key) usedBy[t.accountId] = t.name; });
+            document.getElementById('linkedAcctTitle').textContent = `장부 계좌 설정 · ${tab.name}`;
             document.getElementById('linkedAcctList').innerHTML = accounts.length ? accounts.map(a => `
-                <label class="flex items-center gap-3 px-3 py-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="linked-acct-chk rounded border-slate-300 text-indigo-600" value="${escapeHtml(a.id)}" ${linked.has(a.id) ? 'checked' : ''}>
-                    <span class="text-sm font-medium text-slate-700">${escapeHtml(a.name)}</span>
+                <label class="flex items-center gap-3 px-3 py-2.5 border border-slate-200 rounded-xl ${usedBy[a.id] ? 'opacity-50' : 'cursor-pointer hover:bg-slate-50'}">
+                    <input type="radio" name="linkedAcctRadio" class="linked-acct-radio text-indigo-600" value="${escapeHtml(a.id)}" ${tab.accountId === a.id ? 'checked' : ''} ${usedBy[a.id] ? 'disabled' : ''}>
+                    <span class="text-sm font-medium text-slate-700">${escapeHtml(a.name)}${usedBy[a.id] ? ` <span class="text-xs text-slate-400">(${escapeHtml(usedBy[a.id])} 장부와 연결됨)</span>` : ''}</span>
                 </label>`).join('') : '<div class="text-xs text-slate-400 text-center py-4">등록된 계좌가 없습니다.</div>';
             openModal('linkedAcctModal');
         };
         window.saveLinkedAccts = function() {
             if (guardEdit()) return;
             const tab = tabs.find(t => t.key === currentTab); if (!tab) return;
-            tab.linkedAccounts = Array.from(document.querySelectorAll('.linked-acct-chk:checked')).map(c => c.value);
+            const r = document.querySelector('.linked-acct-radio:checked');
+            if (!r) { showToast('계좌를 하나 선택해 주세요.', 'info'); return; }
+            tab.accountId = r.value;
             saveTabs();
             closeModal('linkedAcctModal');
             renderTransactionList();
-            showToast(`'${tab.name}' 연결 계좌를 저장했습니다.`);
+            showToast(`'${tab.name}' 장부의 계좌를 저장했습니다.`);
         };
 
-        // ===== 다른 장부 거래 함께 보기 (ver.30) =====
-        const SHOWOTHER_KEY = 'store_app_showother_v1';
-        function getShowOthers() { try { return localStorage.getItem(SHOWOTHER_KEY) !== '0'; } catch (e) { return true; } }
-        function updateOtherToggleBtn() {
-            const b = document.getElementById('otherToggleBtn'); if (!b) return;
-            const on = getShowOthers();
-            b.textContent = on ? '다른 장부 거래 ✔ 보기' : '다른 장부 거래 숨김';
-            b.className = b.className.replace(/ ?(bg-indigo-600|text-white|border-indigo-600)/g, '');
-            if (on) b.className += ' bg-indigo-600 text-white border-indigo-600';
+        // 입력 화면: 계좌를 고르면 그 계좌의 장부가 자동으로 정해집니다(장부 선택 칸은 숨김).
+        function setModalCategory(key) {
+            renderModalTargetCategoryOptions(key);
+            const tab = tabs.find(t => t.key === key);
+            const h = document.getElementById('txLedgerHint');
+            if (h) h.textContent = tab ? `장부: ${tab.name}` : '';
         }
-        window.toggleShowOthers = function() {
-            try { localStorage.setItem(SHOWOTHER_KEY, getShowOthers() ? '0' : '1'); } catch (e) {}
-            renderTransactionList();
+        window.onModalAccountChange = function(selId) {
+            ensureTabAccounts();
+            const typeId = document.getElementById('txTypeSelect').value;
+            const checked = document.querySelector('input[name="txTargetCategory"]:checked');
+            const curKey = checked ? checked.value : currentTab;
+            const curEff = getTxTypeEffect(typeId, curKey);
+            let acc = document.getElementById(selId).value, tab = tabOfAcct(acc);
+            if (!tab && curEff === 'TRANSFER' && selId === 'txFromAccount') tab = tabOfAcct(document.getElementById('txToAccount').value);
+            if (!tab || tab.key === curKey) return;
+            const curName = (txTypesMap[curKey] || []).find(t => t.id === typeId);
+            setModalCategory(tab.key);
+            const same = curName ? (txTypesMap[tab.key] || []).find(t => t.name === curName.name && t.effect === curName.effect) : null;
+            renderTxTypeSelectOptions(same ? same.id : null, currentModalEffectFilter, tab.key);
+            updateTxPreview();
+        };
+        window.onModalCategoryChange = function(categoryKey) {
+            renderTxTypeSelectOptions(null, currentModalEffectFilter, categoryKey);
         };
 
         function renderTransactionList() {
@@ -3847,14 +3919,9 @@ return { rows, n };
             tbody.innerHTML = '';
             updateSortIcons();
 
-            // 다른 장부의 '이동' 거래는 후보로만 넣고, 아래에서 이 장부의 연결 계좌와 맞는 것만 남깁니다.
-            const showOthers = getShowOthers();
-            const isOtherTx = tx => (tx.category || 'ledger') !== currentTab;
-            let filtered = transactions.filter(tx => {
-                if (!isOtherTx(tx)) return true;
-                return showOthers && getTxTypeEffect(tx.type, tx.category || 'ledger') === 'TRANSFER';
-            });
-            updateOtherToggleBtn();
+            ensureTabAccounts();
+            const curAcct = tabAcctOf(currentTab);
+            let filtered = transactions.filter(tx => inPassbook(tx, currentTab, curAcct));
 
             filtered = filtered.filter(tx => {
                 const effect = getTxTypeEffect(tx.type, tx.category || 'ledger');
@@ -3873,16 +3940,6 @@ return { rows, n };
                 }
                 return true;
             });
-
-            {
-                // 다른 장부의 '이동' 거래는 이 장부에 연결된 계좌가 출금·입금 어느 쪽에든 들어 있을 때만 남깁니다.
-                const curTab = tabs.find(t => t.key === currentTab) || {};
-                const linkedSet = new Set(curTab.linkedAccounts || []);
-                filtered = filtered.filter(tx => {
-                    if (!isOtherTx(tx)) return true;
-                    return linkedSet.has(tx.accountId) || (tx.toAccountId && linkedSet.has(tx.toAccountId));
-                });
-            }
 
             if (currentSort.column) {
                 filtered.sort((a, b) => {
@@ -3910,20 +3967,18 @@ return { rows, n };
             const activeCount = (typeFilter !== 'ALL') + (accountFilter !== 'ALL') + (dateFilterMode !== 'ALL') + (searchFilter ? 1 : 0);
             updateFilterBadge(activeCount);
             let sumInc = 0, sumExp = 0, cntTr = 0;
-            const ownRows = filtered.filter(tx => !isOtherTx(tx));
-            const otherCnt = filtered.length - ownRows.length;
-            ownRows.forEach(tx => {
+            filtered.forEach(tx => {
                 const e = getTxTypeEffect(tx.type, tx.category || 'ledger');
                 const amt = Number(tx.amount) || 0;
                 if (e === 'INCOME') sumInc += amt; else if (e === 'EXPENSE') sumExp += amt; else cntTr++;
             });
+            const ownRows = filtered;
             document.getElementById('txSummaryBar').innerHTML =
                 `<span class="font-bold text-slate-800">${ownRows.length}건</span>` +
                 `<span>매출 <b class="text-emerald-600">${formatKRW(sumInc)}</b></span>` +
                 `<span>매입 <b class="text-rose-600">${formatKRW(sumExp)}</b></span>` +
                 `<span>차액 <b class="${sumInc - sumExp >= 0 ? 'text-slate-800' : 'text-rose-600'}">${formatKRW(sumInc - sumExp)}</b></span>` +
                 (cntTr ? `<span class="text-slate-400">이동 ${cntTr}건은 합계 제외</span>` : '') +
-                (otherCnt ? `<span class="text-slate-400">다른 장부 이동 ${otherCnt}건(회색)은 합계 제외</span>` : '') +
                 (activeCount ? '<span class="text-indigo-600 font-medium">필터 적용 중</span>' : '');
             document.getElementById('emptyTitle').textContent = activeCount ? '선택한 조건에 맞는 내역이 없습니다.' : '등록된 내역이 없습니다.';
             document.getElementById('emptyHint').textContent = activeCount ? '기간·구분·검색어를 바꾸거나, 다른 장부 탭에 내역이 있는지 확인해 보세요.' : "상단의 '거래 입력' 버튼을 눌러 새 항목을 등록해보세요.";
@@ -3946,6 +4001,23 @@ return { rows, n };
                     balAfter[tx.id] = { from: run[tx.accountId], to: tx.toAccountId ? run[tx.toAccountId] : undefined };
                 });
             }
+            // 잔액은 이 장부 계좌의 잔액 하나만 표시합니다(이동 줄은 이 계좌가 들어 있는 쪽).
+            const balOf = (tx, eff) => {
+                const b = balAfter[tx.id] || {};
+                if (eff === 'TRANSFER' && curAcct) {
+                    if (tx.toAccountId === curAcct) return b.to;
+                    if (tx.accountId === curAcct) return b.from;
+                }
+                return b.from;
+            };
+            // 금액 부호: 이 장부 계좌가 늘면 +(초록), 줄면 -(빨강)
+            const signOf = (tx, eff) => {
+                if (eff === 'INCOME') return 1;
+                if (eff === 'EXPENSE') return -1;
+                if (curAcct && tx.toAccountId === curAcct) return 1;
+                if (curAcct && tx.accountId === curAcct) return -1;
+                return 0;
+            };
             const balCell = (v, cls) => v === undefined || v === null || isNaN(v) ? '<span class="text-slate-300">-</span>' : `<span class="${v < 0 ? 'text-rose-600' : cls}">${formatKRW(v)}</span>`;
 
             if (filtered.length === 0) {
@@ -3964,24 +4036,6 @@ return { rows, n };
                     else if (effect === 'TRANSFER') badgeColor = 'bg-sky-100 text-sky-800';
 
                     const tr = document.createElement('tr');
-                    if (isOtherTx(tx)) {
-                        const tabNm = (tabs.find(t => t.key === catKey) || {}).name || '다른 장부';
-                        tr.className = "other-ledger-row";
-                        tr.title = '다른 장부의 거래입니다. 수정·삭제는 원래 장부에서 하세요.';
-                        tr.innerHTML = `
-                        <td class="py-3 px-4"></td>
-                        <td class="py-3 px-2"></td>
-                        <td class="py-3 px-2 text-center text-xs font-bold">${tx.originalIndex}</td>
-                        <td class="py-3 px-2 font-medium whitespace-nowrap">${shortDate(tx.date)}</td>
-                        <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${badgeColor}" style="opacity:.75">${escapeHtml(typeName)}</span></td>
-                        <td class="py-3 px-4 font-medium break-words"><span class="other-tag">${escapeHtml(tabNm)}</span>${escapeHtml(tx.description)}</td>
-                        <td class="py-3 px-4 break-words">${escapeHtml(accDisplayStr)}</td>
-                        <td class="py-3 px-4 text-right font-bold">${formatKRW(Number(tx.amount))}</td>
-                        <td class="py-3 px-4 text-right font-semibold whitespace-nowrap">${balCell((balAfter[tx.id] || {}).from, 'text-slate-500')}${effect === 'TRANSFER' ? `<div class="text-[11px] font-medium leading-tight">➔ ${balCell((balAfter[tx.id] || {}).to, 'text-slate-500')}</div>` : ''}</td>
-                        <td class="py-3 px-4"></td>`;
-                        tbody.appendChild(tr);
-                        return;
-                    }
                     tr.className = "hover:bg-slate-50/80 transition-colors";
                     tr.dataset.id = tx.id;
                     tr.innerHTML = `
@@ -3992,8 +4046,8 @@ return { rows, n };
                         <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${badgeColor}">${hl(typeName)}</span></td>
                         <td class="py-3 px-4 font-medium text-slate-800 break-words">${hl(tx.description)}</td>
                         <td class="py-3 px-4 text-slate-600 break-words">${hl(accDisplayStr)}</td>
-                        <td class="py-3 px-4 text-right font-bold ${effect === 'INCOME' ? 'text-emerald-600' : effect === 'EXPENSE' ? 'text-rose-600' : 'text-sky-700'}">${hl(formatKRW(Number(tx.amount)))}</td>
-                        <td class="py-3 px-4 text-right font-semibold whitespace-nowrap">${balCell((balAfter[tx.id] || {}).from, 'text-slate-700')}${effect === 'TRANSFER' ? `<div class="text-[11px] font-medium leading-tight" title="받는 계좌 잔액">➔ ${balCell((balAfter[tx.id] || {}).to, 'text-slate-500')}</div>` : ''}</td>
+                        <td class="py-3 px-4 text-right font-bold ${signOf(tx, effect) > 0 ? 'text-emerald-600' : signOf(tx, effect) < 0 ? 'text-rose-600' : 'text-sky-700'}">${signOf(tx, effect) > 0 ? '+' : signOf(tx, effect) < 0 ? '−' : ''}${hl(formatKRW(Number(tx.amount)))}</td>
+                        <td class="py-3 px-4 text-right font-semibold whitespace-nowrap">${balCell(balOf(tx, effect), 'text-slate-700')}</td>
                         <td class="py-3 px-4 text-center">
                             <button onclick="openEditTransactionModal('${tx.id}')" class="p-1 text-slate-400 hover:text-indigo-600 transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                             <button onclick="deleteTransaction('${tx.id}')" class="p-1 text-slate-400 hover:text-rose-600 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -4123,8 +4177,10 @@ return { rows, n };
             document.getElementById('txDate').value = getFormattedDate(0);
             document.getElementById('txDescription').value = '';
             document.getElementById('txAmount').value = '';
-            renderModalTargetCategoryOptions(currentTab);
+            ensureTabAccounts();
+            setModalCategory(currentTab);
             renderTxTypeSelectOptions(null, null, currentTab);
+            { const ca = tabAcctOf(currentTab); if (ca) ['txAccount', 'txFromAccount'].forEach(sid => { const el = document.getElementById(sid); if ([...el.options].some(o => o.value === ca)) el.value = ca; }); }
             refreshDescSuggestions();
             openModal('transactionModal');
             setTimeout(updateTxPreview, 0);
@@ -4142,7 +4198,7 @@ return { rows, n };
             document.getElementById('txAmount').value = formatNumberWithCommas(tx.amount);
             
             const catKey = tx.category || 'ledger';
-            renderModalTargetCategoryOptions(catKey);
+            setModalCategory(catKey);
             renderTxTypeSelectOptions(tx.type, null, catKey);
 
             const effect = getTxTypeEffect(tx.type, catKey);
@@ -4363,8 +4419,23 @@ return { rows, n };
                 name: name,
                 initialBalance: initBal
             };
+            const pick = document.getElementById('accTabSelect').value;
             accounts.push(newAcc);
             saveAccounts();
+            if (pick === '__new') {
+                const newKey = 'tab_' + Date.now();
+                tabs.push({ key: newKey, name: name, reflect: true, color: availableColors[tabs.length % availableColors.length], accountId: newAcc.id });
+                txTypesMap[newKey] = [
+                    { id: 'INCOME_' + newKey, name: '매출 (수익)', effect: 'INCOME' },
+                    { id: 'EXPENSE_' + newKey, name: '매입 (비용)', effect: 'EXPENSE' },
+                    { id: 'TRANSFER_' + newKey, name: '이동', effect: 'TRANSFER' }
+                ];
+                saveTabs(); saveTxTypesMap();
+            } else {
+                const t = tabs.find(x => x.key === pick);
+                if (t) { t.accountId = newAcc.id; saveTabs(); }
+            }
+            renderTabs();
 
             document.getElementById('accName').value = '';
             document.getElementById('accInitBalance').value = '';
@@ -4372,9 +4443,29 @@ return { rows, n };
             renderApp();
         };
 
+        window.makeLedgerForAccount = function(id) {
+            if (guardEdit()) return;
+            const acc = accounts.find(a => a.id === id); if (!acc) return;
+            const newKey = 'tab_' + Date.now();
+            tabs.push({ key: newKey, name: acc.name, reflect: true, color: availableColors[tabs.length % availableColors.length], accountId: acc.id });
+            txTypesMap[newKey] = [
+                { id: 'INCOME_' + newKey, name: '매출 (수익)', effect: 'INCOME' },
+                { id: 'EXPENSE_' + newKey, name: '매입 (비용)', effect: 'EXPENSE' },
+                { id: 'TRANSFER_' + newKey, name: '이동', effect: 'TRANSFER' }
+            ];
+            saveTabs(); saveTxTypesMap();
+            renderTabs(); renderModalAccountList(); renderTransactionList();
+            showToast(`'${acc.name}' 장부를 만들고 계좌와 연결했습니다.`);
+        };
         window.renderModalAccountList = function() {
             const container = document.getElementById('modalAccountList');
             if (!container) return;
+            ensureTabAccounts();
+            const sel = document.getElementById('accTabSelect');
+            if (sel) {
+                const free = tabs.filter(t => !t.accountId);
+                sel.innerHTML = '<option value="__new">새 장부 만들기 (계좌명과 같은 이름)</option>' + free.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(t.name)} (계좌가 없는 장부)</option>`).join('');
+            }
             container.innerHTML = '';
             accounts.forEach(acc => {
                 const item = document.createElement('div');
@@ -4402,7 +4493,7 @@ return { rows, n };
                 } else {
                     item.className = "flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs";
                     item.innerHTML = `
-                        <span class="font-bold text-slate-800">${escapeHtml(acc.name)} <span class="text-slate-400 font-normal">(초기잔액: ${formatKRW(acc.initialBalance)})</span></span>
+                        <span class="font-bold text-slate-800 min-w-0">${escapeHtml(acc.name)} <span class="text-slate-400 font-normal">(초기잔액: ${formatKRW(acc.initialBalance)})</span>${(() => { const lt = tabOfAcct(acc.id); return lt ? ` <span class="text-indigo-500 font-medium">· 장부: ${escapeHtml(lt.name)}</span>` : ` <button type="button" onclick="makeLedgerForAccount('${acc.id}')" class="ml-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 font-semibold rounded">장부 없음 · 장부 만들기</button>`; })()}</span>
                         <span class="flex items-center gap-0.5 shrink-0">
                             <button type="button" onclick="startEditAccount('${acc.id}')" class="text-indigo-500 hover:text-indigo-700 p-1" title="계좌명·초기잔액 수정">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -4539,7 +4630,8 @@ return { rows, n };
             const ids = Array.from(document.querySelectorAll('#transactionTableBody tr')).map(r => r.dataset.id).filter(Boolean);
             if (!ids.length) { showToast('적용할 거래가 없습니다.', 'info'); return; }
             if (!currentSort.column) { showToast('이미 작성 순서입니다. 날짜 등 열 머리글로 먼저 정렬한 뒤 눌러주세요.', 'info'); return; }
-            const total = transactions.filter(t => (t.category || 'ledger') === currentTab).length;
+            const _acct = tabAcctOf(currentTab);
+            const total = transactions.filter(t => inPassbook(t, currentTab, _acct)).length;
             const scope = ids.length === total ? '이 장부의 전체' : '현재 보이는';
             if (!confirm(`${scope} ${ids.length}건의 순번을 지금 보이는 순서대로 바꿉니다.\n맨 위에 보이는 거래가 가장 큰 순번을 받고, 계좌 상세의 순서와 잔액도 이에 맞춰집니다.\n되돌리려면 직접 다시 정렬해야 합니다.\n\n적용할까요?`)) return;
             applyVisibleOrder(ids);
